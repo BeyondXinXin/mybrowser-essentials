@@ -73,17 +73,17 @@ type Search = {
 
 const searchList: Search[] = [
   {
-    name: '必应', key: 'Bing', url: 'https://www.bing.com/search', homeUrl: 'https://www.bing.com/', wd: 'q', favicon: '/svg/bing.svg', s: 'bi'
+    name: '百度', key: 'Baidu', url: 'https://www.baidu.com/s', homeUrl: 'https://www.baidu.com/', wd: 'wd', favicon: '/svg/baidu.svg', s: 'bd'
   },
   {
     name: 'Google', key: 'Google', url: 'https://www.google.com/search', homeUrl: 'https://www.google.com/', wd: 'q', favicon: '/svg/google.svg', s: 'gg'
   },
   {
-    name: '百度', key: 'Baidu', url: 'https://www.baidu.com/s', homeUrl: 'https://www.baidu.com/', wd: 'wd', favicon: '/svg/baidu.svg', s: 'bd'
+    name: '必应', key: 'Bing', url: 'https://www.bing.com/search', homeUrl: 'https://www.bing.com/', wd: 'q', favicon: '/svg/bing.svg', s: 'bi'
   }
 ]
 
-const DEFAULT_SEARCH_ENGINE: Search['key'] = 'Bing'
+const DEFAULT_SEARCH_ENGINE: Search['key'] = 'Baidu'
 const keyword = ref('')
 const curSearchIndex = ref(getDefaultSearchIndex())
 const searchInputRef = ref<HTMLInputElement>()
@@ -265,7 +265,7 @@ function setInactive(_: number) {
 }
 
 onMounted(() => {
-  // 每次进入导航页都从必应开始，避免复用旧页面状态
+  // 每次进入导航页都从百度开始，避免复用旧页面状态
   curSearchIndex.value = getDefaultSearchIndex()
   window.addEventListener('keydown', handleFocusShortcut)
 })
