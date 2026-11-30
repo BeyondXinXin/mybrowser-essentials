@@ -1,65 +1,56 @@
-import { defaults, webUrl } from './preferences.js';
+import { defaults, normalizeDomain, webUrl } from './preferences.js';
+import { bindDarkSwitch } from './dark-switch.js';
 
 const form = document.querySelector('form');
-const { newtabUrl, darkMode, darkExceptions } = form.elements;
+const fields = form.elements;
 const status = document.querySelector('[role="status"]');
-const shortcutButton = document.querySelector('#shortcuts');
 
 async function load() {
   const settings = await chrome.storage.local.get(defaults);
-  newtabUrl.value = settings.newtabUrl;
-  darkMode.value = settings.darkMode;
-  darkExceptions.value = settings.darkExceptions.join('\n');
+  fields.newtabUrl.value = settings.newtabUrl;
+  fields.listMode.value = settings.listMode;
+  fields.darkExceptions.value = settings.darkExceptions.join('\n');
+  fields.blockWheelZoom.checked = settings.blockWheelZoom;
+  await bindDarkSwitch();
   form.querySelector('fieldset').disabled = false;
 }
 
-form.addEventListener('submit', async (event) => {
-  event.preventDefault();
-  const destination = newtabUrl.value.trim();
-  const url = destination ? webUrl(destination) : null;
-  if (destination && !url) {
-    status.textContent = '请输入以 http:// 或 https:// 开头的网址。';
-    newtabUrl.focus();
-    return;
-  }
-
-  const domains = new Set();
-  for (const entry of darkExceptions.value.split(/[\s,，]+/).filter(Boolean)) {
-    const domain = entry.toLowerCase().replace(/\.$/, '');
-    const parsed = webUrl(`https://${domain}`);
-    if (!parsed || /[/\\@?#%]/.test(domain) || parsed.port) {
-      status.textContent = '站点例外请输入域名，例如 example.com。';
-      darkExceptions.focus();
+form.addEventListener('submit', event => event.preventDefault());
+form.addEventListener('input', async ({ target }) => {
+  if (!target.name) return;
+  let value = target.value;
+  if (target.name === 'newtabUrl') {
+    const url = webUrl(value.trim());
+    if (value.trim() && !url) {
+      status.textContent = '网址未保存，请输入完整的 http 或 https 地址。';
       return;
     }
-    domains.add(parsed.hostname);
+    value = url?.href ?? '';
+  } else if (target.name === 'darkExceptions') {
+    const entries = value.trim().split(/[\s,，]+/).filter(Boolean).map(normalizeDomain);
+    if (entries.includes(null)) {
+      status.textContent = '列表未保存，请输入域名或通配符。';
+      return;
+    }
+    value = [...new Set(entries)];
+  } else if (target.type === 'checkbox') {
+    value = target.checked;
   }
-
-  const button = event.submitter;
-  if (button) button.disabled = true;
+  status.textContent = '';
   try {
-    await chrome.storage.local.set({
-      newtabUrl: url?.href ?? '',
-      darkMode: darkMode.value,
-      darkExceptions: [...domains],
-    });
-    status.textContent = '已保存';
+    await chrome.storage.local.set({ [target.name]: value });
   } catch {
-    status.textContent = '保存失败，请重试。';
-  } finally {
-    if (button) button.disabled = false;
+    status.textContent = '更改未保存，请重试。';
   }
 });
 
-form.addEventListener('input', () => { status.textContent = ''; });
-
-shortcutButton.addEventListener('click', async () => {
-  const isEdge = /\bEdg\//.test(navigator.userAgent);
-  const shortcutPage = `${isEdge ? 'edge' : 'chrome'}://extensions/shortcuts`;
+document.querySelector('#shortcuts').addEventListener('click', async () => {
+  const scheme = /\bEdg\//.test(navigator.userAgent) ? 'edge' : 'chrome';
+  const url = `${scheme}://extensions/shortcuts`;
   try {
-    await chrome.tabs.create({ url: shortcutPage });
+    await chrome.tabs.create({ url });
   } catch {
-    status.textContent = `请在地址栏打开 ${shortcutPage}`;
+    status.textContent = `请在地址栏打开 ${url}`;
   }
 });
 

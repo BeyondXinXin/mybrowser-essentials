@@ -1,7 +1,9 @@
 export const defaults = {
   newtabUrl: 'https://navigation.beyondxin.com/',
-  darkMode: 'system',
+  darkMode: 'on',
   darkExceptions: [],
+  listMode: 'exclude',
+  blockWheelZoom: true,
 };
 
 export function webUrl(value) {
@@ -16,7 +18,31 @@ export function webUrl(value) {
   return null;
 }
 
-export function isDarkException(host, exceptions) {
-  const hostname = host.replace(/\.$/, '');
-  return exceptions.some((domain) => hostname === domain || hostname.endsWith(`.${domain}`));
+export function normalizeDomain(value) {
+  const input = value.trim().replace(/\.$/, '');
+  if (!input || /[/\\@?#%\s]/.test(input)) return null;
+  if (input.includes('*')) {
+    return input.split('.').every(part => /^[a-z0-9*_-]+$/i.test(part)) ? input.toLowerCase() : null;
+  }
+  const parsed = webUrl(`https://${input}`);
+  if (!parsed || (input.includes(':') && !/^\[[\da-f:]+\]$/i.test(input))) return null;
+  const domain = parsed.hostname;
+  return domain.startsWith('[') || domain.split('.').every(part => /^[a-z0-9*_-]+$/i.test(part)) ? domain : null;
+}
+
+export function matchesDomain(host, pattern) {
+  const hostname = host.toLowerCase().replace(/\.$/, '');
+  if (!pattern.includes('*')) return hostname === pattern || hostname.endsWith(`.${pattern}`);
+  if (pattern.startsWith('*.') && hostname === pattern.slice(2)) return true;
+  const parts = pattern.split('*');
+  const first = parts.shift();
+  const last = parts.pop();
+  if (!hostname.startsWith(first) || !hostname.endsWith(last)) return false;
+  let offset = first.length;
+  for (const part of parts) {
+    const index = hostname.indexOf(part, offset);
+    if (index < 0) return false;
+    offset = index + part.length;
+  }
+  return offset <= hostname.length - last.length;
 }

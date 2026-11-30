@@ -9,7 +9,7 @@
 </head>
 <body>
   <main class="settings">
-    <h1>MyBrowser Essentials</h1>
+    <h1><img src="icons/48.png" width="32" height="32" alt="">MyBrowser Essentials</h1>
     <form>
       <fieldset disabled>
         <section>
@@ -18,25 +18,28 @@
             placeholder="留空使用简洁搜索页" spellcheck="false" autocomplete="off">
         </section>
         <section>
-          <label for="dark-mode">网页暗色</label>
-          <select id="dark-mode" name="darkMode">
-            <option value="system">跟随系统</option>
-            <option value="on">始终开启</option>
-            <option value="off">关闭</option>
+          <label class="switch-row" for="dark-switch">网页暗色
+            <input class="switch" type="checkbox" role="switch" id="dark-switch" disabled>
+          </label>
+          <label class="secondary-label" for="list-mode">网站列表</label>
+          <select id="list-mode" name="listMode">
+            <option value="exclude">仅列表外的网站变暗</option>
+            <option value="include">仅列表内的网站变暗</option>
           </select>
-          <label class="secondary-label" for="dark-exceptions">暗色例外（每行一个域名）</label>
-          <textarea id="dark-exceptions" name="darkExceptions" rows="3" spellcheck="false"
-            placeholder="example.com"></textarea>
+          <textarea aria-label="网站域名，每行一个，支持星号" name="darkExceptions" rows="3"
+            spellcheck="false" placeholder="每行一个域名，例如 *.example.com"></textarea>
+        </section>
+        <section>
+          <label class="switch-row">阻止 Ctrl + 滚轮缩放
+            <input class="switch" type="checkbox" role="switch" name="blockWheelZoom">
+          </label>
         </section>
         <section class="shortcut-row">
-          <span>快捷键屏蔽</span>
+          <span>快捷键</span>
           <button type="button" id="shortcuts">设置快捷键</button>
         </section>
-        <footer>
-          <button type="submit" class="primary">保存</button>
-          <span role="status"></span>
-        </footer>
       </fieldset>
+      <p role="status"></p>
     </form>
   </main>
 </body>

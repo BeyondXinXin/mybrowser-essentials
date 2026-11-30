@@ -1,10 +1,22 @@
+import { siteFixes } from './site-fixes.js';
+
 const { tabs, tabGroups, runtime } = chrome;
 const scheduled = new Map();
 
-chrome.action.onClicked.addListener(() => runtime.openOptionsPage());
+let toggleQueue = Promise.resolve();
+chrome.commands.onCommand.addListener(command => {
+  if (command !== 'toggle-dark') return;
+  toggleQueue = toggleQueue.then(async () => {
+    const { darkMode } = await chrome.storage.local.get({ darkMode: 'on' });
+    await chrome.storage.local.set({ darkMode: darkMode === 'off' ? 'on' : 'off' });
+  }).catch(console.error);
+});
 
-// The browser consumes shortcuts assigned to these commands.
-chrome.commands.onCommand.addListener(() => {});
+runtime.onMessage.addListener((message, sender, reply) => {
+  if (message !== 'site-fixes' || !sender.url || !sender.tab) return;
+  siteFixes(sender.url).then(reply, () => reply(null));
+  return true;
+});
 
 function scheduleUngroup(groupId, delay = 0) {
   if (groupId == null || groupId < 0 || scheduled.has(groupId)) return;
