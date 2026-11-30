@@ -4,15 +4,15 @@
 
 ## 安装
 
-打开 `edge://extensions`，启用开发人员模式，将 `dist` 里的 `.crx` 文件拖入页面并确认添加。停用原来的 Auto Close Tab Groups、Custom New Tab、Dark Reader 和 Disable keyboard shortcuts，保留 AdBlock。
+把 `dist` 里的整个版本目录（例如 `MyBrowser-Essentials-0.1.0`）复制到准备长期存放的位置。打开 `edge://extensions`，启用开发人员模式，点击「加载解压缩的扩展」，选择刚复制的目录。停用原来的 Auto Close Tab Groups、Custom New Tab、Dark Reader 和 Disable keyboard shortcuts，保留 AdBlock。
 
 ## 构建
 
 ```sh
 npm ci
-npm run pack:crx
+npm run build
 ```
 
-打包使用本机 Windows 版 Edge，输出 `dist/MyBrowser-Essentials-<版本>.crx`，完成后自动清理临时目录。签名密钥保存在 `%LOCALAPPDATA%\MyBrowserEssentials\Signing\extension.pem`，后续打包自动复用。
+每次构建都会在 `dist` 下生成新目录，版本号取自 `extension/manifest.json`。同版本重复构建时，目录名依次追加 `-2`、`-3`。更新已加载的扩展时，将新目录的内容复制到原安装位置，再点「重新加载」即可沿用原有设置。
 
-开发调试时运行 `npm run build`，在扩展管理页选择「加载解压缩的扩展」，指向 `dist/unpacked`。暗色引擎使用 [Dark Reader](https://github.com/darkreader/darkreader)，MIT 许可随构建产物附带。
+暗色引擎使用 [Dark Reader](https://github.com/darkreader/darkreader)，MIT 许可随构建产物附带。
