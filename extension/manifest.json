@@ -1,0 +1,32 @@
+{
+  "manifest_version": 3,
+  "name": "MyBrowser Essentials",
+  "version": "0.1.0",
+  "description": "自定义新标签页、管理标签组、网页暗色和快捷键屏蔽。",
+  "permissions": ["storage", "tabGroups", "search"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_title": "MyBrowser Essentials 设置" },
+  "options_ui": { "page": "settings.html", "open_in_tab": true },
+  "chrome_url_overrides": { "newtab": "newtab.html" },
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["dark.js"],
+      "run_at": "document_start",
+      "all_frames": true
+    }
+  ],
+  "web_accessible_resources": [
+    { "resources": ["dark-engine.js"], "matches": ["http://*/*", "https://*/*"] }
+  ],
+  "commands": {
+    "disable-1": { "description": "屏蔽快捷键 1" },
+    "disable-2": { "description": "屏蔽快捷键 2" },
+    "disable-3": { "description": "屏蔽快捷键 3" },
+    "disable-4": { "description": "屏蔽快捷键 4" },
+    "disable-5": { "description": "屏蔽快捷键 5" },
+    "disable-6": { "description": "屏蔽快捷键 6" },
+    "disable-7": { "description": "屏蔽快捷键 7" },
+    "disable-8": { "description": "屏蔽快捷键 8" }
+  }
+}

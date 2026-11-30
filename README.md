@@ -1,33 +1,18 @@
-# YiHangPavilion
+# MyBrowser Essentials
 
-一个为个人使用设计的浏览器起始页。
+个人使用的 Chrome / Edge 扩展。打开新标签时默认进入 YiHangPavilion，自动取消新建的标签组，网页暗色跟随系统。点击扩展图标可调整设置。快捷键需要在浏览器的扩展快捷键页面绑定「屏蔽快捷键」命令。
 
-整合聚合搜索、时间与日常信息，并支持收藏 HTML 的云端备份与查看，让浏览器首页保持简单、安静且高效。
+## 安装
 
-[在线访问](https://navigation.beyondxin.com/)
+打开 `edge://extensions`，启用开发人员模式，将 `dist` 里的 `.crx` 文件拖入页面并确认添加。停用原来的 Auto Close Tab Groups、Custom New Tab、Dark Reader 和 Disable keyboard shortcuts，保留 AdBlock。
 
-## 技术栈
+## 构建
 
-Nuxt 4 · Vue 3 · TypeScript · Pinia · Naive UI · UnoCSS
-
-## 开发
-
-```bash
-pnpm install
-pnpm dev
+```sh
+npm ci
+npm run pack:crx
 ```
 
-静态构建：
+打包使用本机 Windows 版 Edge，输出 `dist/MyBrowser-Essentials-<版本>.crx`，完成后自动清理临时目录。签名密钥保存在 `%LOCALAPPDATA%\MyBrowserEssentials\Signing\extension.pem`，后续打包自动复用。
 
-```bash
-pnpm build
-```
-
-生成内容位于 `.output/public`，可直接部署到静态服务器或 CDN。
-
-## 参考
-
-* [abinWeb](https://github.com/web-abin/abinWeb)
-* [nuxt-blog](https://github.com/chansee97/nuxt-blog)
-* [rotationconverter](https://github.com/gaschler/rotationconverter)
-* [moon](https://github.com/jic999/moon-web-start)
+开发调试时运行 `npm run build`，在扩展管理页选择「加载解压缩的扩展」，指向 `dist/unpacked`。暗色引擎使用 [Dark Reader](https://github.com/darkreader/darkreader)，MIT 许可随构建产物附带。

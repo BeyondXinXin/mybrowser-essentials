@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MyBrowser Essentials 设置</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="settings.js" defer></script>
+</head>
+<body>
+  <main class="settings">
+    <h1>MyBrowser Essentials</h1>
+    <form>
+      <fieldset disabled>
+        <section>
+          <label for="newtab-url">新标签页</label>
+          <input id="newtab-url" name="newtabUrl" type="text" inputmode="url"
+            placeholder="留空使用简洁搜索页" spellcheck="false" autocomplete="off">
+        </section>
+        <section>
+          <label for="group-mode">标签组</label>
+          <select id="group-mode" name="groupMode">
+            <option value="ungroup">自动取消新建的分组</option>
+            <option value="collapse">自动折叠非当前分组</option>
+            <option value="off">关闭</option>
+          </select>
+        </section>
+        <section>
+          <label for="dark-mode">网页暗色</label>
+          <select id="dark-mode" name="darkMode">
+            <option value="system">跟随系统</option>
+            <option value="on">始终开启</option>
+            <option value="off">关闭</option>
+          </select>
+          <label class="secondary-label" for="dark-exceptions">暗色例外（每行一个域名）</label>
+          <textarea id="dark-exceptions" name="darkExceptions" rows="3" spellcheck="false"
+            placeholder="example.com"></textarea>
+        </section>
+        <section class="shortcut-row">
+          <span>快捷键屏蔽</span>
+          <button type="button" id="shortcuts">设置快捷键</button>
+        </section>
+        <footer>
+          <button type="submit" class="primary">保存</button>
+          <span role="status"></span>
+        </footer>
+      </fieldset>
+    </form>
+  </main>
+</body>
+</html>

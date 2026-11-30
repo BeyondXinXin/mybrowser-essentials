@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>新标签页</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="newtab.js"></script>
+</head>
+<body>
+  <main class="newtab">
+    <form role="search" hidden>
+      <div class="search-row">
+        <input type="search" name="query" aria-label="搜索内容" placeholder="搜索" required>
+        <button type="submit" class="primary">搜索</button>
+      </div>
+      <p role="status"></p>
+    </form>
+  </main>
+  <a href="settings.html" class="newtab-settings">设置</a>
+</body>
+</html>
