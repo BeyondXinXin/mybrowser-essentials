@@ -28,6 +28,9 @@ h1 {
   font-weight: 650;
   margin: 0 0 22px;
 }
+@media (prefers-color-scheme: light) {
+  h1 img { filter: brightness(.2); }
+}
 
 fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 section { padding: 15px 0; border-block-start: 1px solid var(--border); }

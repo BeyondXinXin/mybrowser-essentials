@@ -13,6 +13,12 @@ chrome.commands.onCommand.addListener(command => {
 });
 
 runtime.onMessage.addListener((message, sender, reply) => {
+  if (message === 'use-default-save-shortcut') {
+    chrome.commands.getAll().then(commands => {
+      reply(commands.find(command => command.name === 'trap-1')?.shortcut === '');
+    }, () => reply(false));
+    return true;
+  }
   if (message !== 'site-fixes' || !sender.url || !sender.tab) return;
   siteFixes(sender.url).then(reply, () => reply(null));
   return true;

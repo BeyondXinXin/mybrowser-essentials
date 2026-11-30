@@ -18,7 +18,7 @@ async function buildExtension(output, version) {
     }
     try {
       const options = { outdir, bundle: true, minify: true, target: 'chrome120' };
-      await build({ ...options, entryPoints: ['src/background.js', 'src/dark.js', 'src/settings.js', 'src/popup.js', 'src/zoom.js'] });
+      await build({ ...options, entryPoints: ['src/background.js', 'src/dark.js', 'src/settings.js', 'src/popup.js', 'src/zoom.js', 'src/save-shortcut.js'] });
       await build({ ...options, format: 'esm', entryPoints: ['src/dark-engine.js', 'src/newtab.js'] });
       await copyFile('node_modules/darkreader/LICENSE', join(outdir, 'LICENSE-DarkReader.txt'));
       await copyFile('vendor/darkreader/dynamic-theme-fixes.config', join(outdir, 'dynamic-theme-fixes.config'));
