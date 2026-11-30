@@ -1,6 +1,5 @@
 export const defaults = {
   newtabUrl: 'https://navigation.beyondxin.com/',
-  groupMode: 'ungroup',
   darkMode: 'system',
   darkExceptions: [],
 };

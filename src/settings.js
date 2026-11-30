@@ -1,14 +1,13 @@
 import { defaults, webUrl } from './preferences.js';
 
 const form = document.querySelector('form');
-const { newtabUrl, groupMode, darkMode, darkExceptions } = form.elements;
+const { newtabUrl, darkMode, darkExceptions } = form.elements;
 const status = document.querySelector('[role="status"]');
 const shortcutButton = document.querySelector('#shortcuts');
 
 async function load() {
   const settings = await chrome.storage.local.get(defaults);
   newtabUrl.value = settings.newtabUrl;
-  groupMode.value = settings.groupMode;
   darkMode.value = settings.darkMode;
   darkExceptions.value = settings.darkExceptions.join('\n');
   form.querySelector('fieldset').disabled = false;
@@ -41,7 +40,6 @@ form.addEventListener('submit', async (event) => {
   try {
     await chrome.storage.local.set({
       newtabUrl: url?.href ?? '',
-      groupMode: groupMode.value,
       darkMode: darkMode.value,
       darkExceptions: [...domains],
     });
