@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "MyBrowser Essentials",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "自定义新标签页、自动解除标签组、网页暗色和快捷键屏蔽。",
   "permissions": ["storage", "tabGroups", "search"],
   "background": { "service_worker": "background.js" },

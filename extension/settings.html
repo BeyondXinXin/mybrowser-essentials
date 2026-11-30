@@ -18,16 +18,7 @@
             placeholder="留空使用简洁搜索页" spellcheck="false" autocomplete="off">
         </section>
         <section>
-          <label class="switch-row" for="dark-switch">网页暗色
-            <input class="switch" type="checkbox" role="switch" id="dark-switch" disabled>
-          </label>
-          <label class="secondary-label" for="list-mode">网站列表</label>
-          <select id="list-mode" name="listMode">
-            <option value="exclude">仅列表外的网站变暗</option>
-            <option value="include">仅列表内的网站变暗</option>
-          </select>
-          <textarea aria-label="网站域名，每行一个，支持星号" name="darkExceptions" rows="3"
-            spellcheck="false" placeholder="每行一个域名，例如 *.example.com"></textarea>
+          <fieldset data-dark-controls disabled></fieldset>
         </section>
         <section>
           <label class="switch-row">阻止 Ctrl + 滚轮缩放

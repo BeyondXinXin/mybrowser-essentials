@@ -71,9 +71,10 @@ button:hover:not(:disabled) { border-color: var(--accent); }
 .shortcut-row span { font-weight: 600; }
 [role="status"] { color: var(--muted); font-size: .875rem; }
 [role="status"]:empty { display: none; }
-.settings textarea { margin-top: 8px; display: block; }
-.popup { width: 230px; padding: 15px 18px 10px; }
-.switch-row, .settings-link { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+[data-dark-controls] textarea { margin-top: 8px; display: block; }
+.popup { width: 310px; padding: 16px; }
+.popup textarea { resize: none; }
+.switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .switch-row { margin: 0; cursor: pointer; }
 input.switch {
   appearance: none; width: 36px; height: 22px; min-height: 0; flex: none;
@@ -85,12 +86,7 @@ input.switch::before {
 }
 input.switch:checked { background: #12746f; }
 input.switch:checked::before { transform: translateX(14px); }
-.settings-link {
-  width: 100%; padding: 10px 0 2px; margin-top: 13px; min-height: 32px;
-  background: transparent; color: var(--muted); font-size: .9rem;
-  border: 0; border-top: 1px solid var(--border); border-radius: 0;
-}
-.settings-link:hover { color: var(--text); }
+.settings-button { width: 100%; margin-top: 14px; font-weight: 600; }
 
 .newtab {
   width: min(100% - 40px, 560px);

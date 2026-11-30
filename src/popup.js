@@ -1,7 +1,7 @@
-import { bindDarkSwitch } from './dark-switch.js';
+import { bindDarkControls } from './dark-controls.js';
 
 const status = document.querySelector('[role="status"]');
-bindDarkSwitch().catch(() => { status.textContent = '无法读取设置。'; });
+bindDarkControls().catch(() => { status.textContent = '无法读取设置。'; });
 document.querySelector('#open-settings').addEventListener('click', async () => {
   try {
     await chrome.runtime.openOptionsPage();

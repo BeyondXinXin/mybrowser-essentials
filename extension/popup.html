@@ -7,10 +7,8 @@
   <script src="popup.js" defer></script>
 </head>
 <body class="popup">
-  <label class="switch-row" for="dark-switch">网页暗色
-    <input class="switch" type="checkbox" role="switch" id="dark-switch" disabled>
-  </label>
-  <button class="settings-link" id="open-settings">完整设置 <span aria-hidden="true">›</span></button>
+  <fieldset data-dark-controls disabled></fieldset>
+  <button class="settings-button" type="button" id="open-settings">完整设置</button>
   <span role="status"></span>
 </body>
 </html>

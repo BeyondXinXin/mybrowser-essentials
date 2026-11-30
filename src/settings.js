@@ -1,23 +1,21 @@
-import { defaults, normalizeDomain, webUrl } from './preferences.js';
-import { bindDarkSwitch } from './dark-switch.js';
+import { defaults, webUrl } from './preferences.js';
+import { bindDarkControls } from './dark-controls.js';
 
 const form = document.querySelector('form');
 const fields = form.elements;
 const status = document.querySelector('[role="status"]');
 
 async function load() {
-  const settings = await chrome.storage.local.get(defaults);
+  const settings = await chrome.storage.local.get({ newtabUrl: defaults.newtabUrl, blockWheelZoom: defaults.blockWheelZoom });
   fields.newtabUrl.value = settings.newtabUrl;
-  fields.listMode.value = settings.listMode;
-  fields.darkExceptions.value = settings.darkExceptions.join('\n');
   fields.blockWheelZoom.checked = settings.blockWheelZoom;
-  await bindDarkSwitch();
+  await bindDarkControls();
   form.querySelector('fieldset').disabled = false;
 }
 
 form.addEventListener('submit', event => event.preventDefault());
 form.addEventListener('input', async ({ target }) => {
-  if (!target.name) return;
+  if (target !== fields.newtabUrl && target !== fields.blockWheelZoom) return;
   let value = target.value;
   if (target.name === 'newtabUrl') {
     const url = webUrl(value.trim());
@@ -26,14 +24,7 @@ form.addEventListener('input', async ({ target }) => {
       return;
     }
     value = url?.href ?? '';
-  } else if (target.name === 'darkExceptions') {
-    const entries = value.trim().split(/[\s,，]+/).filter(Boolean).map(normalizeDomain);
-    if (entries.includes(null)) {
-      status.textContent = '列表未保存，请输入域名或通配符。';
-      return;
-    }
-    value = [...new Set(entries)];
-  } else if (target.type === 'checkbox') {
+  } else {
     value = target.checked;
   }
   status.textContent = '';
