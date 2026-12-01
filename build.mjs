@@ -7,6 +7,22 @@ import { build } from 'esbuild';
 import { zipSync } from 'fflate';
 import { buildFilters } from './build-filters.mjs';
 
+async function buildControlPages(outdir) {
+  const [controls, styles, sprite] = await Promise.all(
+    ['src/dark-controls.html', 'extension/style.css', 'extension/icons/controls.svg'].map(file => readFile(file, 'utf8'))
+  );
+  for (const page of ['popup', 'settings']) {
+    const file = join(outdir, page + '.html');
+    let html = (await readFile(file, 'utf8')).replace('<!-- dark controls -->', () => controls);
+    if (page === 'popup') {
+      // The toolbar can size and paint the complete panel from its initial document.
+      html = html.replace('<link rel="stylesheet" href="style.css">', () => `<style>${styles}</style>`)
+        .replace('<!-- toolbar icons -->', () => sprite.replace('<svg ', '<svg width="0" height="0" style="position:absolute" aria-hidden="true" '));
+    }
+    await writeFile(file, html);
+  }
+}
+
 async function buildExtension(output, version) {
   if (!/^(0|[1-9]\d{0,4})(\.(0|[1-9]\d{0,4})){2}$/.test(version) || version.split('.').some(n => +n > 65535)) throw new Error('无效的插件版本。');
   const destination = join(output, 'MyBrowser-Essentials');
@@ -23,6 +39,7 @@ async function buildExtension(output, version) {
     await copyFile('node_modules/darkreader/LICENSE', join(outdir, 'LICENSE-DarkReader.txt'));
     await copyFile('vendor/darkreader/dynamic-theme-fixes.config', join(outdir, 'dynamic-theme-fixes.config'));
     await cp('extension', outdir, { recursive: true });
+    await buildControlPages(outdir);
     await buildFilters(outdir, metafile);
 
     const entries = {};

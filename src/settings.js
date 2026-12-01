@@ -5,7 +5,7 @@ import { toolbarReport } from './toolbar-diagnostics.js';
 
 const form = document.querySelector('form');
 const fields = form.elements;
-const status = document.querySelector('[role="status"]');
+const status = form.querySelector(':scope > [role="status"]');
 
 async function load() {
   const settings = await chrome.storage.local.get({ newtabUrl: defaults.newtabUrl, blockWheelZoom: defaults.blockWheelZoom });

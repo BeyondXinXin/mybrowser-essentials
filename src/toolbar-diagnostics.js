@@ -47,20 +47,21 @@ export async function toolbarState(tabId, windowId) {
 
 export function observeToolbarPopup() {
   let port;
-  const click = new URLSearchParams(location.search).get('click');
+  const panel = crypto.randomUUID().slice(0, 8);
   try {
-    port = chrome.runtime.connect({ name: 'toolbar-lifetime' });
+    port = chrome.runtime.connect({ name: 'toolbar-lifetime:' + panel });
     port.onDisconnect.addListener(() => { port = null; });
-  } catch (error) { record('panel.connect.error', { click, error: errorText(error) }); }
+  } catch (error) { record('panel.connect.error', { panel, error: errorText(error) }); }
   function mark(event, details = {}) {
     details = { ...details, elapsedMs: Math.round(performance.now()) };
     try {
       if (port) { port.postMessage({ event, details }); return; }
     } catch { port = null; }
-    record('panel.' + event, { click, ...details });
+    record('panel.' + event, { panel, ...details });
   }
   const appearance = () => ({ visibility: document.visibilityState, focused: document.hasFocus() });
   mark('script', appearance());
+  window.addEventListener('load', () => mark('load', appearance()), { once: true });
   window.addEventListener('focus', () => mark('focus', appearance()));
   window.addEventListener('blur', () => mark('blur', appearance()));
   window.addEventListener('pagehide', () => mark('pagehide'));

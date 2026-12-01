@@ -2,13 +2,6 @@ import { listKey, normalizeDomain, readDarkSettings } from './preferences.js';
 
 export async function bindDarkControls(currentSite) {
   const panel = document.querySelector('[data-dark-controls]');
-  panel.innerHTML = `
-    <div class="list-modes" role="radiogroup" aria-label="编辑网站列表">
-      <label><input type="radio" name="site-mode" value="include">反色列表</label>
-      <label><input type="radio" name="site-mode" value="exclude">不反色列表</label>
-    </div>
-    <textarea rows="3" aria-label="网站域名，每行一个，支持星号" spellcheck="false"></textarea>
-    <span role="status"></span>`;
   const toggle = document.querySelector('#dark-switch');
   const list = panel.querySelector('textarea');
   const radios = [...panel.querySelectorAll('[type="radio"]')];
