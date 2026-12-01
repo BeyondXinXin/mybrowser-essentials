@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "MyBrowser Essentials",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAuvlP/1MxH1G0znEOVv++vFiRHd2IlVRn6KHPcpEbTcT8fynyL8dbGd2fOKpvQnnqehuxWu2haJS1oOqyWicGQMGQxj+k59JTx5sF1pAoV/wxWvGN7gQ+X6gx4TIR0ZVl3rKCMta7ogdsMJHwuLPaA+e5IZK1CfPlQVlbal7oCp7sM10lVSg1AIcemzta/0mNvsoRwsYZAdB2aHNiXNmakdAPi/8eiEvqSAREb9sfbCXaVRhwyjhINdGS+aKO9iBK19JGAW31P3lTUV20/8H/OMO7iY4cwztQkNrPGQRNq+iYFwGluB1aVVeB8kTF1YW7z27rc+x0zp6QQ8DeTKuwOwIDAQAB",
   "description": "自定义新标签页、自动解除标签组、网页暗色和快捷键屏蔽。",
   "permissions": ["storage", "tabGroups", "search", "activeTab"],

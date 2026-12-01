@@ -5,7 +5,12 @@ export async function bindDarkControls(host = null) {
   panel.innerHTML = `
     <div class="dark-header">
       ${host === null ? '<strong>网页暗色</strong>' : '<button class="site-button" type="button"><b aria-hidden="true"></b><span></span></button>'}
-      <input class="switch" type="checkbox" role="switch" id="dark-switch" aria-label="网页暗色">
+      <label class="power-button">
+        <input type="checkbox" role="switch" id="dark-switch" aria-label="网页暗色">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M12 3v9M6.35 6.35a8 8 0 1 0 11.3 0"/>
+        </svg>
+      </label>
     </div>
     <div class="list-modes" role="radiogroup" aria-label="编辑网站列表">
       <label><input type="radio" name="site-mode" value="include">反色列表</label>
