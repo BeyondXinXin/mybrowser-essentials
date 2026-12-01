@@ -40,9 +40,8 @@ function prepareFirstPaint() {
   const pending = settings;
   pending.then(state => {
     if (starting && pending === settings) setLoadingTheme(pagePolicy(state) !== 'keep');
-  }).catch(error => {
+  }).catch(() => {
     if (starting && pending === settings) setLoadingTheme(false);
-    console.debug(error);
   });
 }
 prepareFirstPaint();
@@ -100,7 +99,9 @@ async function applyTheme(current) {
 function refresh() {
   const current = ++revision;
   clearTimeout(timer);
-  timer = setTimeout(() => applyTheme(current).catch(error => console.debug('Could not apply dark mode:', error)), 0);
+  timer = setTimeout(() => applyTheme(current).catch(() => {
+    if (current === revision) setLoadingTheme(false);
+  }), 0);
 }
 
 chrome.storage.onChanged.addListener((changes, area) => {

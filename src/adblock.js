@@ -63,9 +63,9 @@ async function cosmetics(url, features) {
   if (!state) await schedule();
   if (!state.enabled || !state.lists.length) return null;
   if (!engine) {
-    const pending = Promise.all(state.lists.map(loadIndex)).then(loaded => {
+    const pending = state.lists.length === ids.length ? loadIndex('combined') : Promise.all(state.lists.map(loadIndex)).then(loaded => {
       const indexes = loaded.filter(Boolean);
-      return indexes.length > 1 ? FiltersEngine.merge(indexes) : indexes[0];
+      return indexes.length > 1 ? FiltersEngine.merge(indexes, { useBinaryMerge: true }) : indexes[0];
     });
     engine = { key: state.lists.join(','), pending };
     pending.catch(() => { if (engine?.pending === pending) engine = null; });
@@ -73,11 +73,17 @@ async function cosmetics(url, features) {
   const index = await engine.pending;
   if (!index) return null;
   const { hostname, domain } = Request.fromRawDetails({ url });
-  return index.getCosmeticsFilters({
+  const { matches, allowGenericHides } = index.matchCosmeticFilters({
     url, hostname, domain, classes: features?.classes, ids: features?.ids, hrefs: features?.hrefs,
-    getBaseRules: !features, getRulesFromHostname: !features, getRulesFromDOM: Boolean(features),
+    getRulesFromHostname: !features, getRulesFromDOM: Boolean(features),
     getInjectionRules: false, getExtendedRules: false,
-  }).styles;
+  });
+  const filters = matches.filter(match => match.filter && !match.exception).map(match => match.filter);
+  if (features) return filters.map(filter => filter.getSelector());
+  const { styles } = index.injectCosmeticFilters(filters, {
+    url, allowGenericHides, getBaseRules: true, injectScriptlets: false, injectExtended: false,
+  });
+  return { styles, scan: allowGenericHides };
 }
 
 chrome.runtime.onMessage.addListener((message, sender, reply) => {

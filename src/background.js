@@ -1,27 +1,12 @@
 import { siteFixes } from './site-fixes.js';
 import './setup-reload.js';
 import './adblock.js';
-import { errorText, record } from './toolbar-diagnostics.js';
 
 const { tabs, tabGroups, runtime } = chrome;
 const scheduled = new Map();
 
-const worker = crypto.randomUUID().slice(0, 8);
-record('worker.start', { worker });
-
 runtime.onConnect.addListener(port => {
-  if (port.sender?.url?.split('?')[0] !== runtime.getURL('popup.html')) return;
-  if (port.name.startsWith('toolbar-lifetime:')) {
-    const context = { worker, panel: port.name.slice('toolbar-lifetime:'.length) };
-    record('panel.connected', context);
-    port.onMessage.addListener(message => record('panel.' + message.event, { ...context, ...message.details }));
-    port.onDisconnect.addListener(() => {
-      const error = runtime.lastError;
-      record('panel.disconnected', { ...context, error: error && errorText(error) });
-    });
-    return;
-  }
-  if (port.name !== 'open-settings') return;
+  if (port.name !== 'open-settings' || port.sender?.url?.split('?')[0] !== runtime.getURL('popup.html')) return;
   port.onDisconnect.addListener(() => {
     runtime.openOptionsPage().catch(() => tabs.create({ url: runtime.getURL('settings.html') }));
   });
@@ -89,6 +74,11 @@ tabGroups.onRemoved.addListener(({ id }) => {
   scheduled.delete(id);
 });
 
-runtime.onInstalled.addListener(ungroupOpenGroups);
+runtime.onInstalled.addListener(({ reason, previousVersion }) => {
+  if (reason === 'update' && ['0.5.3', '0.5.4', '0.5.5'].includes(previousVersion)) {
+    indexedDB.deleteDatabase('mbe-toolbar-diagnostics');
+  }
+  return ungroupOpenGroups();
+});
 runtime.onStartup.addListener(ungroupOpenGroups);
 ungroupOpenGroups();

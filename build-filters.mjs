@@ -49,14 +49,15 @@ function cosmeticIndex(source) {
       if (exception) exceptions.push(exception);
     }
   }
-  if (!selectors.length && !exceptions.length) return new Uint8Array();
-  return new FiltersEngine({ cosmeticFilters: selectors, networkFilters: exceptions }).serialize();
+  if (!selectors.length && !exceptions.length) return null;
+  return new FiltersEngine({ cosmeticFilters: selectors, networkFilters: exceptions });
 }
 
 export async function buildFilters(outdir, metafile) {
   const output = join(outdir, 'rules');
   await mkdir(output);
   let total = 0;
+  const indexes = [];
   for (const [index, { id }] of filterLists.entries()) {
     const source = (await readFile(`vendor/easylist/${id}.txt`, 'utf8')).replaceAll('\r\n', '\n');
     const [{ ruleset, errors }] = await new FilterConverter().convert([new Filter(index + 1, source)]);
@@ -64,9 +65,14 @@ export async function buildFilters(outdir, metafile) {
     if (!rules.length) throw new Error(`${id} 没有可用的网络规则。`);
     total += rules.length;
     await writeFile(join(output, id + '.json'), JSON.stringify(rules));
-    await writeFile(join(output, id + '.bin'), cosmeticIndex(source));
+    const cosmetics = cosmeticIndex(source);
+    if (cosmetics) indexes.push(cosmetics);
+    await writeFile(join(output, id + '.bin'), cosmetics?.serialize() ?? new Uint8Array());
     console.log(`${id}: ${rules.length} 条网络规则，${errors.length} 条网络过滤器未能转换。`);
   }
+  // The default selection needs one deserialization when the worker wakes.
+  const combined = indexes.length > 1 ? FiltersEngine.merge(indexes) : indexes[0];
+  await writeFile(join(output, 'combined.bin'), combined?.serialize() ?? new Uint8Array());
   // Stay within Chromium's guaranteed static quota even with other blockers installed.
   if (total > 30000) throw new Error(`静态规则超出保留配额（${total}/30000）。`);
   await copyFile('vendor/easylist/NOTICE.txt', join(output, 'NOTICE.txt'));
