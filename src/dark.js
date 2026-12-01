@@ -114,7 +114,12 @@ function start() {
   themeObserver.observe(document.documentElement, options);
   if (document.body) themeObserver.observe(document.body, options);
   const authoredStyle = 'style:not(.darkreader), link[rel~="stylesheet"]:not(.darkreader)';
-  function stylesChanged() {
+  const baidu = ['www.baidu.com', 'baidu.com', 'm.baidu.com'].includes(location.hostname);
+  function contentChanged() {
+    // Baidu search streams styles alongside the answer. The dynamic engine
+    // already handles those edits. Re-probing would remove its live sheets.
+    // Read the path here because Baidu can navigate to results in place.
+    if (baidu && /^\/s\/?$/.test(location.pathname) && (engine?.isEnabled() || loadingSheet)) return;
     // Dark Reader already processes the dialog's styles. Keep it active while
     // the page underneath is covered.
     if (engine?.isEnabled()) {
@@ -123,17 +128,17 @@ function start() {
     }
     refresh();
   }
-  document.addEventListener('load', event => { if (event.target.matches?.(authoredStyle)) stylesChanged(); }, true);
+  document.addEventListener('load', event => { if (event.target.matches?.(authoredStyle)) contentChanged(); }, true);
   if (document.head) new MutationObserver(records => {
     if (records.some(record => record.target.matches?.(authoredStyle) ||
-      [...record.addedNodes, ...record.removedNodes].some(node => node.matches?.(authoredStyle)))) stylesChanged();
+      [...record.addedNodes, ...record.removedNodes].some(node => node.matches?.(authoredStyle)))) contentChanged();
   }).observe(document.head, { childList: true, subtree: true });
   // A single-page app can mount its first visible content after DOMContentLoaded.
   if (document.body && !document.body.innerText.trim()) {
     const firstContent = new MutationObserver(() => {
       if (!document.body.innerText.trim() && !document.body.querySelector('img, svg, canvas, video, iframe')) return;
       firstContent.disconnect();
-      refresh();
+      contentChanged();
     });
     firstContent.observe(document.body, { childList: true, subtree: true, characterData: true });
   }
