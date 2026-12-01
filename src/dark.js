@@ -1,4 +1,4 @@
-import { listKey, matchesDomain, readDarkSettings } from './preferences.js';
+import { readDarkSettings, siteThemePolicy } from './preferences.js';
 import { releaseNativeTheme, themeAttributes, useNativeTheme } from './native-theme.js';
 
 const sendMessage = chrome.runtime.sendMessage.bind(chrome.runtime);
@@ -27,14 +27,13 @@ async function applyTheme(current) {
   const ancestors = location.ancestorOrigins;
   const top = ancestors?.length && ancestors[ancestors.length - 1];
   const host = top && top !== 'null' ? new URL(top).hostname : location.hostname;
-  const listed = settings[listKey(settings.listMode)].some(pattern => matchesDomain(host, pattern));
-  const enabled = settings.darkMode !== 'off' && (settings.listMode === 'include' ? listed : !listed);
+  const policy = siteThemePolicy(host, settings);
 
-  // Inspect the page's own colors, including after a site theme or stylesheet changes.
-  if (engine?.isEnabled()) engine.disable();
-  releaseNativeTheme();
   try {
-    if (!enabled || useNativeTheme()) return;
+    if (policy !== 'invert' && engine?.isEnabled()) engine.disable();
+    releaseNativeTheme();
+    if (policy === 'keep' || (policy === 'auto' && useNativeTheme())) return;
+    if (engine?.isEnabled()) return;
   } finally {
     themeObserver.takeRecords();
   }
@@ -54,7 +53,7 @@ function refresh() {
 }
 
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area === 'local' && ['darkMode', 'listMode', 'includedSites', 'excludedSites', 'darkExceptions'].some(key => key in changes)) refresh();
+  if (area === 'local' && ['darkMode', 'includedSites', 'excludedSites', 'darkExceptions'].some(key => key in changes)) refresh();
 });
 function start() {
   const options = { attributes: true, attributeOldValue: true, attributeFilter: ['class', ...themeAttributes] };

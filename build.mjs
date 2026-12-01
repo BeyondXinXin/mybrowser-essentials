@@ -1,33 +1,51 @@
 import { execFile } from 'node:child_process';
 import { constants } from 'node:fs';
-import { access, copyFile, cp, mkdir, mkdtemp, readFile, realpath, rename, rm } from 'node:fs/promises';
+import { access, copyFile, cp, lstat, mkdir, mkdtemp, readFile, realpath, rename, rm } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
 import { promisify } from 'node:util';
 import { build } from 'esbuild';
 
 async function buildExtension(output, version) {
-  if (!/^\d+(\.\d+){0,3}$/.test(version)) throw new Error('扩展版本号无效。');
-  const base = join(output, `MyBrowser-Essentials-${version}`);
-  for (let attempt = 1; ; attempt++) {
-    const outdir = attempt === 1 ? base : `${base}-${attempt}`;
-    try {
-      await mkdir(outdir);
-    } catch (error) {
-      if (error.code === 'EEXIST') continue;
-      throw error;
+  if (version !== '1.0.0') throw new Error('扩展版本固定为 1.0.0。');
+  const destination = join(output, `MyBrowser-Essentials-${version}`);
+  const staging = join(output, '.build-1.0.0');
+  const outdir = join(staging, 'next');
+  const previous = join(staging, 'previous');
+  // Only one build may replace the published directory at a time.
+  await mkdir(staging);
+  let needsRestore = false;
+  try {
+    const options = { outdir, bundle: true, minify: true, target: 'chrome120' };
+    await build({ ...options, entryPoints: ['src/background.js', 'src/dark.js', 'src/settings.js', 'src/popup.js', 'src/zoom.js', 'src/shortcuts.js'] });
+    await build({ ...options, format: 'esm', entryPoints: ['src/dark-engine.js', 'src/newtab.js'] });
+    await copyFile('node_modules/darkreader/LICENSE', join(outdir, 'LICENSE-DarkReader.txt'));
+    await copyFile('vendor/darkreader/dynamic-theme-fixes.config', join(outdir, 'dynamic-theme-fixes.config'));
+    await cp('extension', outdir, { recursive: true });
+
+    const existing = await lstat(destination).catch(error => {
+      if (error.code !== 'ENOENT') throw error;
+    });
+    if (existing) {
+      if (!existing.isDirectory() || await realpath(destination) !== destination) throw new Error('构建目录路径异常。');
+      await rename(destination, previous);
+      needsRestore = true;
     }
     try {
-      const options = { outdir, bundle: true, minify: true, target: 'chrome120' };
-      await build({ ...options, entryPoints: ['src/background.js', 'src/dark.js', 'src/settings.js', 'src/popup.js', 'src/zoom.js', 'src/shortcuts.js'] });
-      await build({ ...options, format: 'esm', entryPoints: ['src/dark-engine.js', 'src/newtab.js'] });
-      await copyFile('node_modules/darkreader/LICENSE', join(outdir, 'LICENSE-DarkReader.txt'));
-      await copyFile('vendor/darkreader/dynamic-theme-fixes.config', join(outdir, 'dynamic-theme-fixes.config'));
-      await cp('extension', outdir, { recursive: true });
-      return outdir;
+      await rename(outdir, destination);
     } catch (error) {
-      if (dirname(await realpath(outdir)) !== output) throw new Error('构建目录路径异常。');
-      await rm(outdir, { recursive: true, force: true, maxRetries: 4 });
+      if (needsRestore) {
+        await rename(previous, destination);
+        needsRestore = false;
+      }
       throw error;
+    }
+    needsRestore = false;
+    return destination;
+  } finally {
+    // Keep the backup if Windows also refused to restore it.
+    if (!needsRestore) {
+      if (await realpath(staging) !== staging) throw new Error('构建临时目录路径异常。');
+      await rm(staging, { recursive: true, force: true, maxRetries: 4 });
     }
   }
 }

@@ -62,3 +62,20 @@ export function matchesDomain(host, pattern) {
   }
   return offset <= hostname.length - last.length;
 }
+
+export function siteThemePolicy(host, settings) {
+  if (settings.darkMode === 'off') return 'keep';
+  const hostname = host.toLowerCase().replace(/\.$/, '');
+  function bestMatch(patterns) {
+    let score = -1;
+    for (const pattern of patterns) {
+      if (pattern === hostname) return Infinity;
+      if (matchesDomain(hostname, pattern)) score = Math.max(score, pattern.replace(/\*/g, '').length);
+    }
+    return score;
+  }
+  const invert = bestMatch(settings.includedSites);
+  const keep = bestMatch(settings.excludedSites);
+  if (invert < 0 && keep < 0) return 'auto';
+  return invert > keep ? 'invert' : 'keep';
+}

@@ -9,9 +9,9 @@ export async function bindDarkControls(host = null) {
         <input class="switch" type="checkbox" role="switch" id="dark-switch" aria-label="网页暗色">
       </label>
     </div>
-    <div class="list-modes" role="radiogroup" aria-label="网站列表">
-      <label><input type="radio" name="site-mode" value="include">仅列表内变暗</label>
-      <label><input type="radio" name="site-mode" value="exclude">列表内不变暗</label>
+    <div class="list-modes" role="radiogroup" aria-label="编辑网站列表">
+      <label><input type="radio" name="site-mode" value="include">反色列表</label>
+      <label><input type="radio" name="site-mode" value="exclude">不反色列表</label>
     </div>
     <textarea rows="3" aria-label="网站域名，每行一个，支持星号"
       spellcheck="false" placeholder="每行一个域名，例如 *.example.com"></textarea>
@@ -21,7 +21,7 @@ export async function bindDarkControls(host = null) {
   const radios = [...panel.querySelectorAll('[type="radio"]')];
   const site = panel.querySelector('.site-button');
   const status = panel.querySelector('[role="status"]');
-  // Freeze the old single list into its original mode before the first mode switch.
+  // Migrate the legacy single list before the user switches editor tabs.
   const state = await navigator.locks.request('mbe-site-lists', async () => {
     const settings = await readDarkSettings();
     const stored = await chrome.storage.local.get(['includedSites', 'excludedSites']);
@@ -85,11 +85,18 @@ export async function bindDarkControls(host = null) {
   });
   site?.addEventListener('click', async () => {
     const key = listKey(state.listMode);
+    const otherKey = key === 'includedSites' ? 'excludedSites' : 'includedSites';
     try {
       await navigator.locks.request('mbe-site-lists', async () => {
-        const stored = await chrome.storage.local.get({ [key]: [] });
+        const stored = await chrome.storage.local.get({ [key]: [], [otherKey]: [] });
         const entries = stored[key];
-        await save({ [key]: entries.includes(host) ? entries.filter(rule => rule !== host) : [...entries, host] });
+        if (entries.includes(host)) {
+          await save({ [key]: entries.filter(rule => rule !== host) });
+          return;
+        }
+        const patch = { [key]: [...entries, host] };
+        if (stored[otherKey].includes(host)) patch[otherKey] = stored[otherKey].filter(rule => rule !== host);
+        await save(patch);
       });
     } catch {
       status.textContent = '网站列表未更新，请重试。';
