@@ -1,4 +1,5 @@
 import { siteFixes } from './site-fixes.js';
+import './updates.js';
 
 const { tabs, tabGroups, runtime } = chrome;
 const scheduled = new Map();

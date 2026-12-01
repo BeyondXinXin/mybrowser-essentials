@@ -12,7 +12,15 @@
 
 ## 安装
 
-打开 `edge://extensions`，启用开发人员模式，点击「加载解压缩的扩展」，选择 `dist/MyBrowser-Essentials-1.0.0`。如果之前已从别处加载，将此目录的内容覆盖到原安装位置并点「重新加载」，即可保留原有设置。停用原来的 Auto Close Tab Groups、Custom New Tab、Dark Reader 和 Disable keyboard shortcuts，保留 AdBlock。
+每台 Windows 电脑首次使用时，下载并运行 [MyBrowser Essentials 安装器](https://codex.beyondxin.com:62897/downloads/MyBrowser-Essentials-Setup.exe)。它会安装服务器上的最新插件，并为当前 Windows 用户注册 Edge 更新器。打开 `edge://extensions`，启用开发人员模式，点击「加载解压缩的扩展」，选择以下固定目录：
+
+```text
+%LOCALAPPDATA%\BeyondXinXin\MyBrowser-Essentials\extension
+```
+
+以后启动 Edge 或每运行六小时，插件都将按需启动更新器。更新器检查签名，有新版才下载，成功替换后插件自动重载。已经打开的网页可手动刷新。直接再次运行安装器也可以更新。各台电脑安装相同程序，暗色列表等个人设置仍保存在各自的 Edge 配置中。
+
+从旧版迁移时，先记下旧版网站列表和自定义设置。0.4.0 引入固定扩展 ID，Edge 可能会把它识别成另一个扩展。先停用旧版并保留它，方便核对设置。
 
 ## 构建
 
@@ -21,6 +29,12 @@ npm ci
 npm run build
 ```
 
-版本固定为 `1.0.0`，每次构建成功后更新同一个 `dist/MyBrowser-Essentials-1.0.0` 目录。从这里加载扩展后，再次构建只需在扩展管理页点「重新加载」并刷新网页。
+在 Windows 上使用 Node.js 和 Go 1.26 构建。当前版本为 `0.4.0`。每次发布时同步递增 `package.json`、锁文件和 `extension/manifest.json` 中的版本号。构建会生成固定的 `dist/MyBrowser-Essentials/` 解压目录、`dist/MyBrowser-Essentials-Setup.exe` 和带版本号的插件 ZIP。开发时可以直接加载解压目录；如需自动更新，请加载安装器提供的目录。
+
+## 发布更新
+
+在发布电脑运行 `npm run release`，一次完成构建、签名、上传和公网下载校验。脚本使用已有的 SSH 配置 `~/.ssh/codexport-deploy.conf`。签名使用与扩展公钥对应的本地私钥，默认位于 `%LOCALAPPDATA%\MyBrowserEssentials\Signing\extension.pem`；也可通过 `MBE_SIGNING_KEY` 指定私钥文件路径。
+
+发行文件使用 CodexPort 现有的 HTTPS 静态下载入口，文件名统一以 `MyBrowser-Essentials-` 开头。发布时先放入 ZIP 和安装器，最后切换签名清单。已发布的同版本 ZIP 只允许重复上传相同内容。
 
 暗色使用 Dark Reader 4.9.135 的动态主题及同版本站点适配，MIT 许可随包附带。[站点适配来源](https://github.com/darkreader/darkreader/blob/16315ce11428af9350d8924cea09c4066725709d/src/config/dynamic-theme-fixes.config)

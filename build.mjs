@@ -1,14 +1,15 @@
 import { execFile } from 'node:child_process';
 import { constants } from 'node:fs';
-import { access, copyFile, cp, lstat, mkdir, mkdtemp, readFile, realpath, rename, rm } from 'node:fs/promises';
+import { access, copyFile, cp, lstat, mkdir, mkdtemp, readFile, readdir, realpath, rename, rm, writeFile } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
 import { promisify } from 'node:util';
 import { build } from 'esbuild';
+import { zipSync } from 'fflate';
 
 async function buildExtension(output, version) {
-  if (version !== '1.0.0') throw new Error('扩展版本固定为 1.0.0。');
-  const destination = join(output, `MyBrowser-Essentials-${version}`);
-  const staging = join(output, '.build-1.0.0');
+  if (!/^(0|[1-9]\d{0,4})(\.(0|[1-9]\d{0,4})){2}$/.test(version) || version.split('.').some(n => +n > 65535)) throw new Error('无效的插件版本。');
+  const destination = join(output, 'MyBrowser-Essentials');
+  const staging = join(output, '.build-MyBrowser-Essentials');
   const outdir = join(staging, 'next');
   const previous = join(staging, 'previous');
   // Only one build may replace the published directory at a time.
@@ -21,6 +22,18 @@ async function buildExtension(output, version) {
     await copyFile('node_modules/darkreader/LICENSE', join(outdir, 'LICENSE-DarkReader.txt'));
     await copyFile('vendor/darkreader/dynamic-theme-fixes.config', join(outdir, 'dynamic-theme-fixes.config'));
     await cp('extension', outdir, { recursive: true });
+
+    const entries = {};
+    for (const file of (await readdir(outdir, { recursive: true })).sort()) {
+      if ((await lstat(join(outdir, file))).isFile()) entries[file.replaceAll('\\', '/')] = await readFile(join(outdir, file));
+    }
+    await writeFile(join(staging, 'release.zip'), zipSync(entries, { mtime: new Date(1980, 0, 1) }));
+    const exe = 'MyBrowser-Essentials-Setup.exe';
+    await promisify(execFile)('go', ['build', '-trimpath', '-buildvcs=false', '-ldflags',
+      `-s -w -X main.publicKey=${manifest.key} -X main.setupVersion=${version}`, '-o', join(staging, exe), '.'],
+      { cwd: 'updater', env: { ...process.env, GOOS: 'windows', GOARCH: 'amd64', CGO_ENABLED: '0' }, windowsHide: true });
+    await rename(join(staging, 'release.zip'), destination + '-' + version + '.zip');
+    await rename(join(staging, exe), join(output, exe));
 
     const existing = await lstat(destination).catch(error => {
       if (error.code !== 'ENOENT') throw error;
@@ -87,7 +100,9 @@ async function packExtension(directory) {
   }
 }
 
-const { version } = JSON.parse(await readFile('extension/manifest.json', 'utf8'));
+const manifest = JSON.parse(await readFile('extension/manifest.json', 'utf8'));
+const { version } = manifest;
+if ((JSON.parse(await readFile('package.json', 'utf8'))).version !== version) throw new Error('npm 与插件版本不一致。');
 await mkdir('dist', { recursive: true });
 const directory = await buildExtension(await realpath('dist'), version);
 console.log(directory);
