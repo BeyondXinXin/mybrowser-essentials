@@ -7,16 +7,19 @@ const fields = form.elements;
 const status = form.querySelector(':scope > [role="status"]');
 
 async function load() {
-  const settings = await chrome.storage.local.get({ newtabUrl: defaults.newtabUrl, blockWheelZoom: defaults.blockWheelZoom });
+  const settings = await chrome.storage.local.get({
+    newtabUrl: defaults.newtabUrl, blockWheelZoom: defaults.blockWheelZoom, autoUngroup: defaults.autoUngroup,
+  });
   fields.newtabUrl.value = settings.newtabUrl;
   fields.blockWheelZoom.checked = settings.blockWheelZoom;
+  fields.autoUngroup.checked = settings.autoUngroup;
   await bindDarkControls();
   form.querySelector('fieldset').disabled = false;
 }
 
 form.addEventListener('submit', event => event.preventDefault());
 form.addEventListener('input', async ({ target }) => {
-  if (target !== fields.newtabUrl && target !== fields.blockWheelZoom) return;
+  if (![fields.newtabUrl, fields.blockWheelZoom, fields.autoUngroup].includes(target)) return;
   let value = target.value;
   if (target.name === 'newtabUrl') {
     const url = webUrl(value.trim());
@@ -27,13 +30,21 @@ form.addEventListener('input', async ({ target }) => {
     value = url?.href ?? '';
   } else {
     value = target.checked;
+    target.disabled = true;
   }
   status.textContent = '';
   try {
     await chrome.storage.local.set({ [target.name]: value });
   } catch {
+    if (target.type === 'checkbox') target.checked = !value;
     status.textContent = '更改未保存，请重试。';
+  } finally {
+    if (target.type === 'checkbox') target.disabled = false;
   }
+});
+
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'local' && changes.autoUngroup) fields.autoUngroup.checked = changes.autoUngroup.newValue ?? defaults.autoUngroup;
 });
 
 document.querySelector('#shortcuts').addEventListener('click', async () => {

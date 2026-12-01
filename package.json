@@ -1,9 +1,10 @@
 {
   "name": "mybrowser-essentials",
-  "version": "0.5.6",
+  "version": "0.5.7",
   "private": true,
   "type": "module",
   "scripts": {
+    "test": "node --test",
     "build": "node build.mjs",
     "update:filters": "node update-filters.mjs",
     "release": "npm run build && node publish.mjs",

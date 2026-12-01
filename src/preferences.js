@@ -4,6 +4,7 @@ export const defaults = {
   darkExceptions: [],
   listMode: 'exclude',
   blockWheelZoom: true,
+  autoUngroup: true,
 };
 
 export function listKey(mode) {

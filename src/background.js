@@ -1,9 +1,11 @@
 import { siteFixes } from './site-fixes.js';
+import { defaults } from './preferences.js';
 import './setup-reload.js';
 import './adblock.js';
 
 const { tabs, tabGroups, runtime } = chrome;
 const scheduled = new Map();
+let autoUngroup;
 
 runtime.onConnect.addListener(port => {
   if (port.name !== 'open-settings' || port.sender?.url?.split('?')[0] !== runtime.getURL('popup.html')) return;
@@ -42,11 +44,12 @@ runtime.onMessage.addListener((message, sender, reply) => {
 });
 
 function scheduleUngroup(groupId, delay = 0) {
-  if (groupId == null || groupId < 0 || scheduled.has(groupId)) return;
+  if (!autoUngroup || groupId == null || groupId < 0 || scheduled.has(groupId)) return;
   const timer = setTimeout(async () => {
     scheduled.delete(groupId);
     try {
       const members = await tabs.query({ groupId });
+      if (!autoUngroup) return;
       if (members.length) {
         await tabs.ungroup(members.map((tab) => tab.id));
       } else if (delay === 0) {
@@ -62,9 +65,29 @@ function scheduleUngroup(groupId, delay = 0) {
 }
 
 async function ungroupOpenGroups() {
+  if (!autoUngroup) return;
   const groups = await tabGroups.query({});
   for (const group of groups) scheduleUngroup(group.id);
 }
+
+function setAutoUngroup(enabled) {
+  if (autoUngroup === enabled) return;
+  autoUngroup = enabled;
+  if (enabled) {
+    ungroupOpenGroups().catch(console.error);
+  } else {
+    for (const timer of scheduled.values()) clearTimeout(timer);
+    scheduled.clear();
+  }
+}
+
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'local' && changes.autoUngroup) setAutoUngroup(changes.autoUngroup.newValue ?? defaults.autoUngroup);
+});
+chrome.storage.local.get({ autoUngroup: defaults.autoUngroup }).then(({ autoUngroup: enabled }) => {
+  // A storage change may already have supplied a newer value during worker startup.
+  if (autoUngroup === undefined) setAutoUngroup(enabled);
+}).catch(console.error);
 
 tabGroups.onCreated.addListener((group) => scheduleUngroup(group.id));
 tabs.onCreated.addListener((tab) => scheduleUngroup(tab.groupId));
@@ -81,4 +104,3 @@ runtime.onInstalled.addListener(({ reason, previousVersion }) => {
   return ungroupOpenGroups();
 });
 runtime.onStartup.addListener(ungroupOpenGroups);
-ungroupOpenGroups();

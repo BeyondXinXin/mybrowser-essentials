@@ -6,6 +6,14 @@ const commands = new Map([
 ]);
 let database;
 
+function parseURLPattern(pattern) {
+  const slash = pattern.indexOf('/');
+  if (slash < 0) return { domain: pattern, length: pattern.length };
+  // Paths and queries are literal prefixes, with '*' as the only wildcard.
+  const parts = pattern.slice(slash).split('*').map(part => part.replace(/[.*+?^$(){}|[\]\\]/g, '\\$&'));
+  return { domain: pattern.slice(0, slash), path: new RegExp('^' + parts.join('.*')), length: pattern.length };
+}
+
 function parseRules(text) {
   return text.trim().split(/^={5,}\s*$/m).map(block => {
     const urls = [];
@@ -16,7 +24,7 @@ function parseRules(text) {
       if (key) lines = fixes[key] = [];
       else if (line.trim()) lines.push(line);
     }
-    return { urls, fixes };
+    return { urls: urls.map(parseURLPattern), fixes };
   });
 }
 
@@ -25,13 +33,13 @@ export async function siteFixes(href) {
     .then(response => response.text()).then(parseRules).catch(error => { database = null; throw error; });
   const [common, ...sites] = await database;
   const url = new URL(href);
+  const pathAndQuery = url.pathname + url.search;
   let best;
   let length = 0;
   for (const site of sites) {
     for (const pattern of site.urls) {
       if (pattern.length <= length) continue;
-      const [domain, ...path] = pattern.split('/');
-      if (matchesDomain(url.hostname, domain) && url.pathname.startsWith('/' + path.join('/'))) {
+      if (matchesDomain(url.hostname, pattern.domain) && (!pattern.path || pattern.path.test(pathAndQuery))) {
         best = site.fixes;
         length = pattern.length;
       }
