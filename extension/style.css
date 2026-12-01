@@ -90,6 +90,17 @@ input.switch::before {
 input.switch:checked { background: #12746f; }
 input.switch:checked::before { transform: translateX(14px); }
 .settings-button { width: 100%; margin-top: 14px; font-weight: 600; }
+.dark-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.site-button { display: flex; align-items: center; gap: 7px; min-width: 0; min-height: 32px; padding: 3px 9px; }
+.site-button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.site-button b { color: var(--accent); }
+.site-button[aria-pressed="true"] { border-color: var(--accent); }
+.dark-toggle { flex: none; gap: 7px; font-size: .875rem; }
+.list-modes { display: flex; border: 1px solid var(--border); border-radius: 7px; margin-top: 14px; overflow: hidden; }
+.list-modes label { position: relative; flex: 1; margin: 0; text-align: center; cursor: pointer; padding: 6px; font-size: .875rem; font-weight: 500; }
+.list-modes label:has(:checked) { background: var(--accent); color: var(--on-accent); }
+.list-modes label:has(:focus-visible) { outline: 2px solid currentColor; outline-offset: -3px; }
+.list-modes input { position: absolute; opacity: 0; width: 1px; height: 1px; min-height: 0; padding: 0; }
 
 .newtab {
   width: min(100% - 40px, 560px);

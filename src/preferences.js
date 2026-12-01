@@ -6,6 +6,22 @@ export const defaults = {
   blockWheelZoom: true,
 };
 
+export function listKey(mode) {
+  return mode === 'include' ? 'includedSites' : 'excludedSites';
+}
+
+export async function readDarkSettings() {
+  const state = await chrome.storage.local.get({
+    darkMode: defaults.darkMode, listMode: defaults.listMode, darkExceptions: [],
+    includedSites: null, excludedSites: null,
+  });
+  return {
+    darkMode: state.darkMode, listMode: state.listMode,
+    includedSites: state.includedSites ?? (state.listMode === 'include' ? state.darkExceptions : []),
+    excludedSites: state.excludedSites ?? (state.listMode === 'exclude' ? state.darkExceptions : []),
+  };
+}
+
 export function webUrl(value) {
   try {
     const url = new URL(value);
