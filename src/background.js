@@ -4,19 +4,27 @@ const { tabs, tabGroups, runtime } = chrome;
 const scheduled = new Map();
 
 let toggleQueue = Promise.resolve();
-chrome.commands.onCommand.addListener(command => {
-  if (command !== 'toggle-dark') return;
-  toggleQueue = toggleQueue.then(async () => {
+function toggleDark() {
+  const update = toggleQueue.then(async () => {
     const { darkMode } = await chrome.storage.local.get({ darkMode: 'on' });
     await chrome.storage.local.set({ darkMode: darkMode === 'off' ? 'on' : 'off' });
-  }).catch(console.error);
+  });
+  toggleQueue = update.catch(console.error);
+  return update;
+}
+chrome.commands.onCommand.addListener(command => {
+  if (command === 'toggle-dark') toggleDark();
 });
 
 runtime.onMessage.addListener((message, sender, reply) => {
-  if (message === 'use-default-save-shortcut') {
+  if (message === 'unassigned-shortcuts') {
     chrome.commands.getAll().then(commands => {
-      reply(commands.find(command => command.name === 'trap-1')?.shortcut === '');
-    }, () => reply(false));
+      reply(commands.filter(command => !command.shortcut).map(command => command.name));
+    }, () => reply([]));
+    return true;
+  }
+  if (message === 'toggle-dark' && sender.tab) {
+    toggleDark().then(() => reply(true), () => reply(false));
     return true;
   }
   if (message !== 'site-fixes' || !sender.url || !sender.tab) return;

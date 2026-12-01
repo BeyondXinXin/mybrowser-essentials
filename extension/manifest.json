@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "MyBrowser Essentials",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "自定义新标签页、自动解除标签组、网页暗色和快捷键屏蔽。",
   "permissions": ["storage", "tabGroups", "search", "activeTab"],
   "background": { "service_worker": "background.js" },
@@ -12,7 +12,7 @@
   "content_scripts": [
     {
       "matches": ["http://*/*", "https://*/*"],
-      "js": ["zoom.js", "save-shortcut.js", "dark.js"],
+      "js": ["zoom.js", "shortcuts.js", "dark.js"],
       "run_at": "document_start",
       "all_frames": true
     }
@@ -21,8 +21,8 @@
     { "resources": ["dark-engine.js"], "matches": ["http://*/*", "https://*/*"] }
   ],
   "commands": {
-    "toggle-dark": { "suggested_key": { "default": "Alt+Shift+D" }, "description": "开启或关闭网页暗色" },
-    "trap-1": { "suggested_key": { "default": "Ctrl+S" }, "description": "屏蔽快捷键 1（默认 Ctrl+S）" },
+    "toggle-dark": { "suggested_key": { "default": "Alt+W" }, "description": "开启或关闭网页暗色" },
+    "trap-1": { "suggested_key": { "default": "Ctrl+S" }, "description": "屏蔽快捷键 1" },
     "trap-2": { "description": "屏蔽快捷键 2" },
     "trap-3": { "description": "屏蔽快捷键 3" },
     "trap-4": { "description": "屏蔽快捷键 4" },
