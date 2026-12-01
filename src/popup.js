@@ -1,5 +1,6 @@
 import { bindDarkControls } from './dark-controls.js';
 import { webUrl } from './preferences.js';
+import { bindAdblockControls } from './adblock-controls.js';
 
 const status = document.querySelector('[role="status"]');
 async function currentSite() {
@@ -10,6 +11,7 @@ async function currentSite() {
   return chrome.tabs.sendMessage(tab.id, 'current-site', { frameId: 0 }).catch(() => '');
 }
 currentSite().then(host => bindDarkControls(host || '')).catch(() => { status.textContent = '无法读取设置。'; });
+bindAdblockControls();
 document.querySelector('#open-settings').addEventListener('click', async () => {
   try {
     await chrome.runtime.openOptionsPage();

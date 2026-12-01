@@ -5,6 +5,7 @@ import { join, dirname } from 'node:path';
 import { promisify } from 'node:util';
 import { build } from 'esbuild';
 import { zipSync } from 'fflate';
+import { buildFilters } from './build-filters.mjs';
 
 async function buildExtension(output, version) {
   if (!/^(0|[1-9]\d{0,4})(\.(0|[1-9]\d{0,4})){2}$/.test(version) || version.split('.').some(n => +n > 65535)) throw new Error('无效的插件版本。');
@@ -17,11 +18,12 @@ async function buildExtension(output, version) {
   let needsRestore = false;
   try {
     const options = { outdir, bundle: true, minify: true, target: 'chrome120' };
-    await build({ ...options, entryPoints: ['src/background.js', 'src/dark.js', 'src/settings.js', 'src/popup.js', 'src/zoom.js', 'src/shortcuts.js'] });
+    const { metafile } = await build({ ...options, metafile: true, entryPoints: ['src/background.js', 'src/adblock-content.js', 'src/dark.js', 'src/settings.js', 'src/popup.js', 'src/zoom.js', 'src/shortcuts.js'] });
     await build({ ...options, format: 'esm', entryPoints: ['src/dark-engine.js', 'src/newtab.js'] });
     await copyFile('node_modules/darkreader/LICENSE', join(outdir, 'LICENSE-DarkReader.txt'));
     await copyFile('vendor/darkreader/dynamic-theme-fixes.config', join(outdir, 'dynamic-theme-fixes.config'));
     await cp('extension', outdir, { recursive: true });
+    await buildFilters(outdir, metafile);
 
     const entries = {};
     for (const file of (await readdir(outdir, { recursive: true })).sort()) {

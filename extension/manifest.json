@@ -1,20 +1,27 @@
 {
   "manifest_version": 3,
   "name": "MyBrowser Essentials",
-  "version": "0.4.2",
+  "version": "0.5.0",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAuvlP/1MxH1G0znEOVv++vFiRHd2IlVRn6KHPcpEbTcT8fynyL8dbGd2fOKpvQnnqehuxWu2haJS1oOqyWicGQMGQxj+k59JTx5sF1pAoV/wxWvGN7gQ+X6gx4TIR0ZVl3rKCMta7ogdsMJHwuLPaA+e5IZK1CfPlQVlbal7oCp7sM10lVSg1AIcemzta/0mNvsoRwsYZAdB2aHNiXNmakdAPi/8eiEvqSAREb9sfbCXaVRhwyjhINdGS+aKO9iBK19JGAW31P3lTUV20/8H/OMO7iY4cwztQkNrPGQRNq+iYFwGluB1aVVeB8kTF1YW7z27rc+x0zp6QQ8DeTKuwOwIDAQAB",
-  "description": "自定义新标签页、自动解除标签组、网页暗色和快捷键屏蔽。",
-  "permissions": ["storage", "tabGroups", "search", "activeTab"],
+  "description": "广告拦截、自定义新标签页、自动解除标签组、网页暗色和快捷键屏蔽。",
+  "permissions": ["storage", "tabGroups", "search", "activeTab", "declarativeNetRequest"],
+  "declarative_net_request": {
+    "rule_resources": [
+      { "id": "easylist", "enabled": true, "path": "rules/easylist.json" },
+      { "id": "easylistchina", "enabled": true, "path": "rules/easylistchina.json" },
+      { "id": "easyprivacy", "enabled": true, "path": "rules/easyprivacy.json" }
+    ]
+  },
   "externally_connectable": { "matches": ["http://127.0.0.1/mybrowser-essentials/reload/*"] },
   "background": { "service_worker": "background.js" },
   "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },
-  "action": { "default_title": "网页暗色", "default_popup": "popup.html", "default_icon": { "16": "icons/16.png", "32": "icons/32.png" } },
+  "action": { "default_title": "MyBrowser Essentials", "default_popup": "popup.html", "default_icon": { "16": "icons/16.png", "32": "icons/32.png" } },
   "options_ui": { "page": "settings.html", "open_in_tab": true },
   "chrome_url_overrides": { "newtab": "newtab.html" },
   "content_scripts": [
     {
       "matches": ["http://*/*", "https://*/*"],
-      "js": ["zoom.js", "shortcuts.js", "dark.js"],
+      "js": ["zoom.js", "shortcuts.js", "dark.js", "adblock-content.js"],
       "run_at": "document_start",
       "all_frames": true
     }

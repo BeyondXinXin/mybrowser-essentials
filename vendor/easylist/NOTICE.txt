@@ -1,0 +1,15 @@
+EasyList and EasyPrivacy by the EasyList authors (https://easylist.to/).
+EasyList China by the EasyList China authors (https://github.com/easylist/easylistchina).
+
+The source lists and the network and element-hiding rules derived from them
+in this distribution are provided under CC BY-SA 3.0 Unported.
+https://creativecommons.org/licenses/by-sa/3.0/
+https://easylist.to/pages/licence.html
+
+Sources:
+https://easylist.to/easylist/easylist.txt
+https://easylist-downloads.adblockplus.org/easylistchina.txt
+https://easylist.to/easylist/easyprivacy.txt
+
+MyBrowser Essentials converts the source lists into Chromium static network
+rules and cosmetic filtering indexes. Unsupported filters are omitted.

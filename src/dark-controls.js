@@ -3,25 +3,16 @@ import { listKey, matchesDomain, normalizeDomain, readDarkSettings } from './pre
 export async function bindDarkControls(host = null) {
   const panel = document.querySelector('[data-dark-controls]');
   panel.innerHTML = `
-    <div class="dark-header">
-      ${host === null ? '<strong>网页暗色</strong>' : '<button class="site-button" type="button"><b aria-hidden="true"></b><span></span></button>'}
-      <label class="power-button">
-        <input type="checkbox" role="switch" id="dark-switch" aria-label="网页暗色">
-        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-          <path d="M12 3v9M6.35 6.35a8 8 0 1 0 11.3 0"/>
-        </svg>
-      </label>
-    </div>
     <div class="list-modes" role="radiogroup" aria-label="编辑网站列表">
       <label><input type="radio" name="site-mode" value="include">反色列表</label>
       <label><input type="radio" name="site-mode" value="exclude">不反色列表</label>
     </div>
     <textarea rows="3" aria-label="网站域名，每行一个，支持星号" spellcheck="false"></textarea>
     <span role="status"></span>`;
-  const toggle = panel.querySelector('#dark-switch');
+  const toggle = document.querySelector('#dark-switch');
   const list = panel.querySelector('textarea');
   const radios = [...panel.querySelectorAll('[type="radio"]')];
-  const site = panel.querySelector('.site-button');
+  const site = document.querySelector('.site-button');
   const status = panel.querySelector('[role="status"]');
   // Migrate the legacy single list before the user switches editor tabs.
   const state = await navigator.locks.request('mbe-site-lists', async () => {
@@ -39,6 +30,7 @@ export async function bindDarkControls(host = null) {
   function render(updateText) {
     const entries = state[listKey(state.listMode)];
     toggle.checked = state.darkMode !== 'off';
+    toggle.labels[0].title = toggle.checked ? '关闭网页反色' : '开启网页反色';
     for (const radio of radios) radio.checked = radio.value === state.listMode;
     if (updateText) list.value = entries.join('\n');
     if (site && host) {
@@ -52,6 +44,7 @@ export async function bindDarkControls(host = null) {
     }
   }
   render(true);
+  toggle.disabled = false;
   panel.disabled = false;
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local') return;
@@ -64,11 +57,16 @@ export async function bindDarkControls(host = null) {
     try {
       status.textContent = '';
       await chrome.storage.local.set(patch);
+      return true;
     } catch {
       status.textContent = '更改未保存，请重试。';
+      return false;
     }
   }
-  toggle.addEventListener('change', () => save({ darkMode: toggle.checked ? 'on' : 'off' }));
+  toggle.addEventListener('change', async () => {
+    const saved = await save({ darkMode: toggle.checked ? 'on' : 'off' });
+    if (!saved) render(false);
+  });
   for (const radio of radios) {
     radio.addEventListener('change', () => {
       state.listMode = radio.value;

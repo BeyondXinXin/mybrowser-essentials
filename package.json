@@ -1,17 +1,22 @@
 {
   "name": "mybrowser-essentials",
-  "version": "0.4.2",
+  "version": "0.5.0",
   "private": true,
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
+    "update:filters": "node update-filters.mjs",
     "release": "npm run build && node publish.mjs",
     "pack:crx": "node build.mjs --crx"
   },
   "dependencies": {
+    "@ghostery/adblocker": "2.20.3",
+    "@ghostery/adblocker-content": "2.20.3",
     "darkreader": "4.9.135"
   },
   "devDependencies": {
+    "@adguard/dnr-converter": "2.1.1",
+    "@adguard/re2-wasm": "1.2.0",
     "esbuild": "0.28.2",
     "fflate": "0.8.2"
   }

@@ -6,6 +6,9 @@ import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { unzipSync, strFromU8 } from 'fflate';
 
+const changes = execFileSync('git', ['status', '--porcelain', '--untracked-files=normal'], { encoding: 'utf8' });
+if (changes.trim()) throw new Error('部署前请先提交工作区改动。');
+
 const product = 'MyBrowser-Essentials';
 const base = 'https://codex.beyondxin.com:62897/downloads/';
 const manifest = JSON.parse(await readFile('extension/manifest.json', 'utf8'));

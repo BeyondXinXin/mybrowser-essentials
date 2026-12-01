@@ -1,5 +1,6 @@
 import { defaults, webUrl } from './preferences.js';
 import { bindDarkControls } from './dark-controls.js';
+import { bindAdblockControls } from './adblock-controls.js';
 
 const form = document.querySelector('form');
 const fields = form.elements;
@@ -46,3 +47,4 @@ document.querySelector('#shortcuts').addEventListener('click', async () => {
 });
 
 load().catch(() => { status.textContent = '无法读取设置，请刷新。'; });
+bindAdblockControls();

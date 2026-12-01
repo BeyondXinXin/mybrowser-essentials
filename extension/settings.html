@@ -18,7 +18,20 @@
             spellcheck="false" autocomplete="off">
         </section>
         <section>
+          <div class="dark-header">
+            <strong>网页暗色</strong>
+            <label class="icon-button theme-toggle" title="网页反色">
+              <input type="checkbox" role="switch" id="dark-switch" aria-label="网页反色" disabled>
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24">
+                <use class="moon" href="icons/controls.svg#moon"></use>
+                <use class="sun" href="icons/controls.svg#sun"></use>
+              </svg>
+            </label>
+          </div>
           <fieldset data-dark-controls disabled></fieldset>
+        </section>
+        <section>
+          <fieldset data-adblock-controls data-lists disabled></fieldset>
         </section>
         <section>
           <label class="switch-row">阻止 Ctrl + 滚轮缩放
