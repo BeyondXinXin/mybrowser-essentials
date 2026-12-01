@@ -11,7 +11,10 @@ document.querySelector('#open-settings').addEventListener('click', event => {
 });
 
 async function currentSite() {
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  const sourceTab = new URLSearchParams(location.search).get('sourceTab');
+  const tab = sourceTab === null
+    ? (await chrome.tabs.query({ active: true, currentWindow: true }))[0]
+    : await chrome.tabs.get(Number(sourceTab));
   if (tab?.url) return webUrl(tab.url)?.hostname ?? '';
   if (tab?.id == null) return '';
   // Programmatically opened popups may not have received an activeTab grant.

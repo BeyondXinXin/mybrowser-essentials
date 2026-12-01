@@ -5,8 +5,48 @@ import './adblock.js';
 const { tabs, tabGroups, runtime } = chrome;
 const scheduled = new Map();
 
+// Edge can decline a native popup while another toolbar surface is closing.
+// Handle the click here so it can still reach the panel in that case.
+const opening = new Set();
+chrome.action.onClicked.addListener(async tab => {
+  const tabId = tab.id;
+  if (tabId == null || opening.has(tabId)) return;
+  opening.add(tabId);
+  async function sourceStillActive() {
+    const [active] = await tabs.query({ active: true, lastFocusedWindow: true });
+    return active?.id === tabId;
+  }
+  try {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      if (attempt) {
+        await new Promise(resolve => setTimeout(resolve, 200));
+        if (!await sourceStillActive()) return;
+      }
+      try {
+        await chrome.action.setPopup({ tabId, popup: 'popup.html' });
+        await chrome.action.openPopup({ windowId: tab.windowId });
+        return;
+      } catch {
+        // Edge may still be dismissing its previous toolbar surface.
+      }
+    }
+    if (await sourceStillActive()) {
+      await tabs.create({ windowId: tab.windowId, url: runtime.getURL('popup.html?sourceTab=' + tabId) });
+    }
+  } catch (error) {
+    console.debug('Could not open extension panel:', error);
+  } finally {
+    await chrome.action.setPopup({ tabId, popup: '' }).catch(() => {});
+    opening.delete(tabId);
+  }
+});
+// Before Chromium 127, programmatic popups required a policy installation.
+if (Number(navigator.userAgent.match(/Chrom(?:e|ium)\/(\d+)/)?.[1]) < 127) {
+  chrome.action.setPopup({ popup: 'popup.html' });
+}
+
 runtime.onConnect.addListener(port => {
-  if (port.name !== 'open-settings' || port.sender?.url !== runtime.getURL('popup.html')) return;
+  if (port.name !== 'open-settings' || port.sender?.url?.split('?')[0] !== runtime.getURL('popup.html')) return;
   port.onDisconnect.addListener(() => {
     runtime.openOptionsPage().catch(() => tabs.create({ url: runtime.getURL('settings.html') }));
   });

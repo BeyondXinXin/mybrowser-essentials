@@ -5,7 +5,8 @@ let canvas;
 
 // CSS can return rgb(), oklch(), color(display-p3 ...), or a transparent color.
 function brightness(element) {
-  let color = getComputedStyle(element).backgroundColor;
+  const style = getComputedStyle(element);
+  let color = style.backgroundColor;
   // A theme transition can still be showing its old color immediately after a switch.
   const transition = element.getAnimations().find(effect => effect.transitionProperty === 'background-color');
   if (transition) color = transition.effect.getKeyframes().at(-1)?.backgroundColor || color;
@@ -19,6 +20,7 @@ function brightness(element) {
   canvas.fillStyle = color;
   canvas.fillRect(0, 0, 1, 1);
   const [r, g, b, a] = canvas.getImageData(0, 0, 1, 1).data;
+  if (a < 255 && ['fixed', 'absolute'].includes(style.position)) return null;
   return a >= 180 ? .213 * r + .715 * g + .072 * b : null;
 }
 
@@ -32,11 +34,21 @@ function pageIsDark() {
     return cache.get(element);
   }
   const fallback = background(document.body) ?? background(root) ?? (darkCanvas ? 0 : 255);
+  const ignored = new Map();
+  function isOverlay(element) {
+    if (!element || element === root || element === document.body) return false;
+    if (!ignored.has(element)) {
+      const style = getComputedStyle(element);
+      const backdrop = ['fixed', 'absolute'].includes(style.position) && Number(style.opacity) < 1;
+      ignored.set(element, backdrop || element.matches('dialog, [role="dialog"], [aria-modal="true"]') || isOverlay(element.parentElement));
+    }
+    return ignored.get(element);
+  }
   let darkPoints = 0;
   for (const [x, y] of [[.25,.3], [.75,.3], [.5,.5], [.25,.75], [.75,.75]]) {
-    let element = document.elementFromPoint(innerWidth * x, innerHeight * y);
-    while (element && background(element) === null) element = element.parentElement;
-    if ((element ? background(element) : fallback) < 100) darkPoints++;
+    const stack = document.elementsFromPoint(innerWidth * x, innerHeight * y);
+    const surface = stack.find(element => !isOverlay(element) && background(element) !== null);
+    if ((surface ? background(surface) : fallback) < 100) darkPoints++;
   }
   return darkPoints >= 3;
 }
