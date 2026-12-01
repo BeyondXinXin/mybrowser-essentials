@@ -5,16 +5,13 @@ export async function bindDarkControls(host = null) {
   panel.innerHTML = `
     <div class="dark-header">
       ${host === null ? '<strong>网页暗色</strong>' : '<button class="site-button" type="button"><b aria-hidden="true"></b><span></span></button>'}
-      <label class="switch-row dark-toggle"><span></span>
-        <input class="switch" type="checkbox" role="switch" id="dark-switch" aria-label="网页暗色">
-      </label>
+      <input class="switch" type="checkbox" role="switch" id="dark-switch" aria-label="网页暗色">
     </div>
     <div class="list-modes" role="radiogroup" aria-label="编辑网站列表">
       <label><input type="radio" name="site-mode" value="include">反色列表</label>
       <label><input type="radio" name="site-mode" value="exclude">不反色列表</label>
     </div>
-    <textarea rows="3" aria-label="网站域名，每行一个，支持星号"
-      spellcheck="false" placeholder="每行一个域名，例如 *.example.com"></textarea>
+    <textarea rows="3" aria-label="网站域名，每行一个，支持星号" spellcheck="false"></textarea>
     <span role="status"></span>`;
   const toggle = panel.querySelector('#dark-switch');
   const list = panel.querySelector('textarea');
@@ -37,7 +34,6 @@ export async function bindDarkControls(host = null) {
   function render(updateText) {
     const entries = state[listKey(state.listMode)];
     toggle.checked = state.darkMode !== 'off';
-    panel.querySelector('.dark-toggle span').textContent = toggle.checked ? '开启' : '关闭';
     for (const radio of radios) radio.checked = radio.value === state.listMode;
     if (updateText) list.value = entries.join('\n');
     if (site && host) {

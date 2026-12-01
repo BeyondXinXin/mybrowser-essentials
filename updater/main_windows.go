@@ -15,10 +15,8 @@ import (
 	"strings"
 
 	"golang.org/x/sys/windows"
-	"golang.org/x/sys/windows/registry"
 )
 
-const hostName = "com.beyondxinxin.mybrowser_essentials"
 const executable = product + "-Setup.exe"
 
 func extensionOrigin() (string, error) {
@@ -55,60 +53,60 @@ func writeAtomic(path string, data []byte) error {
 	return os.Rename(tmp.Name(), path)
 }
 
-func registerHost(dir, origin string) error {
+func installUpdater(dir string) error {
 	self, err := os.Executable()
 	if err != nil {
 		return err
 	}
 	target := filepath.Join(dir, executable)
-	if !strings.EqualFold(self, target) {
-		data, err := os.ReadFile(self)
-		if err != nil {
-			return err
-		}
-		if err := writeAtomic(target, data); err != nil {
-			return err
-		}
+	if strings.EqualFold(self, target) {
+		return nil
 	}
-	manifest, err := json.MarshalIndent(map[string]any{
-		"name": hostName, "description": "MyBrowser Essentials 更新器", "path": target,
-		"type": "stdio", "allowed_origins": []string{origin},
-	}, "", "  ")
+	data, err := os.ReadFile(self)
 	if err != nil {
 		return err
 	}
-	file := filepath.Join(dir, "native-host.json")
-	if err := writeAtomic(file, manifest); err != nil {
-		return err
-	}
-	key, _, err := registry.CreateKey(registry.CURRENT_USER, `Software\Microsoft\Edge\NativeMessagingHosts\`+hostName, registry.SET_VALUE)
-	if err != nil {
-		return err
-	}
-	defer key.Close()
-	return key.SetStringValue("", file)
+	return writeAtomic(target, data)
 }
 
-func runUpdate(dir string, setup bool, origin string) (string, error) {
+func runSetup(dir, origin string) error {
 	if err := os.MkdirAll(dir, 0755); err != nil {
-		return "", err
+		return err
 	}
 	file, err := os.OpenFile(filepath.Join(dir, ".update.lock"), os.O_CREATE|os.O_RDWR, 0600)
 	if err != nil {
-		return "", err
+		return err
 	}
 	defer file.Close()
 	var overlapped windows.Overlapped
 	handle := windows.Handle(file.Fd())
 	if err := windows.LockFileEx(handle, windows.LOCKFILE_EXCLUSIVE_LOCK, 0, 1, 0, &overlapped); err != nil {
-		return "", err
+		return err
 	}
 	defer windows.UnlockFileEx(handle, 0, 1, 0, &overlapped)
-	version, err := update(dir, downloads, publicKey)
-	if err == nil && setup {
-		err = registerHost(dir, origin)
+	extensionDir := filepath.Join(dir, "extension")
+	_, existing := os.Stat(filepath.Join(extensionDir, "manifest.json"))
+	if existing != nil && !errors.Is(existing, os.ErrNotExist) {
+		return existing
 	}
-	return version, err
+	version, err := update(dir, downloads, publicKey)
+	if err != nil {
+		return err
+	}
+	if err := installUpdater(dir); err != nil {
+		return err
+	}
+	fmt.Printf("插件 %s 已就绪。\n", version)
+	if errors.Is(existing, os.ErrNotExist) {
+		fmt.Printf("首次使用请在 edge://extensions 加载此目录：\n%s\n", extensionDir)
+		return nil
+	}
+	id := strings.TrimSuffix(strings.TrimPrefix(origin, "chrome-extension://"), "/")
+	if err := notifyEdge(extensionDir, id, version, openInEdge); err != nil {
+		return err
+	}
+	fmt.Println("Edge 已重新加载插件。")
+	return nil
 }
 
 func nativeMessage(in io.Reader, out io.Writer, action func() (string, error)) error {
@@ -161,17 +159,15 @@ func run(args []string) error {
 	}
 	dir := filepath.Join(local, "BeyondXinXin", product)
 	if len(args) > 0 && args[0] == origin {
-		return nativeMessage(os.Stdin, os.Stdout, func() (string, error) { return runUpdate(dir, false, origin) })
+		// An already-running 0.4.0 profile can still discover a manually
+		// installed upgrade. This compatibility path never contacts the server.
+		return nativeMessage(os.Stdin, os.Stdout, func() (string, error) { return installedVersion(filepath.Join(dir, "extension"), publicKey) })
 	}
 	if len(args) != 0 && !(len(args) == 1 && args[0] == "--install") {
 		return errors.New("无效的调用来源或参数")
 	}
 	fmt.Printf("MyBrowser Essentials 安装器 %s，正在检查服务器上的最新插件…\n", setupVersion)
-	v, err := runUpdate(dir, true, origin)
-	if err == nil {
-		fmt.Printf("插件 %s 已就绪。首次使用请在 edge://extensions 开启开发人员模式，加载此目录：\n%s\n", v, filepath.Join(dir, "extension"))
-	}
-	return err
+	return runSetup(dir, origin)
 }
 
 func main() {

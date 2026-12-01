@@ -1,5 +1,5 @@
 import { siteFixes } from './site-fixes.js';
-import './updates.js';
+import './setup-reload.js';
 
 const { tabs, tabGroups, runtime } = chrome;
 const scheduled = new Map();

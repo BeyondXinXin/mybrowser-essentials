@@ -75,7 +75,7 @@ button:hover:not(:disabled) { border-color: var(--accent); }
 [role="status"] { color: var(--muted); font-size: .875rem; }
 [role="status"]:empty { display: none; }
 [data-dark-controls] textarea { margin-top: 8px; display: block; }
-.popup { width: 310px; padding: 16px; }
+.popup { width: 264px; padding: 12px; }
 .popup textarea { resize: none; }
 .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .switch-row { margin: 0; cursor: pointer; }
@@ -95,7 +95,6 @@ input.switch:checked::before { transform: translateX(14px); }
 .site-button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .site-button b { color: var(--accent); }
 .site-button[aria-pressed="true"] { border-color: var(--accent); }
-.dark-toggle { flex: none; gap: 7px; font-size: .875rem; }
 .list-modes { display: flex; border: 1px solid var(--border); border-radius: 7px; margin-top: 14px; overflow: hidden; }
 .list-modes label { position: relative; flex: 1; margin: 0; text-align: center; cursor: pointer; padding: 6px; font-size: .875rem; font-weight: 500; }
 .list-modes label:has(:checked) { background: var(--accent); color: var(--on-accent); }
