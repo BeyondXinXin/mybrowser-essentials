@@ -5,6 +5,13 @@ import './adblock.js';
 const { tabs, tabGroups, runtime } = chrome;
 const scheduled = new Map();
 
+runtime.onConnect.addListener(port => {
+  if (port.name !== 'open-settings' || port.sender?.url !== runtime.getURL('popup.html')) return;
+  port.onDisconnect.addListener(() => {
+    runtime.openOptionsPage().catch(() => tabs.create({ url: runtime.getURL('settings.html') }));
+  });
+});
+
 let toggleQueue = Promise.resolve();
 function toggleDark() {
   const update = toggleQueue.then(async () => {

@@ -1,6 +1,6 @@
-import { listKey, matchesDomain, normalizeDomain, readDarkSettings } from './preferences.js';
+import { listKey, normalizeDomain, readDarkSettings } from './preferences.js';
 
-export async function bindDarkControls(host = null) {
+export async function bindDarkControls(currentSite) {
   const panel = document.querySelector('[data-dark-controls]');
   panel.innerHTML = `
     <div class="list-modes" role="radiogroup" aria-label="编辑网站列表">
@@ -23,14 +23,10 @@ export async function bindDarkControls(host = null) {
     }
     return settings;
   });
-  if (site) {
-    site.querySelector('span').textContent = host || '当前页不可添加';
-    site.disabled = !host;
-  }
+  let host = '';
   function render(updateText) {
     const entries = state[listKey(state.listMode)];
     toggle.checked = state.darkMode !== 'off';
-    toggle.labels[0].title = toggle.checked ? '关闭网页反色' : '开启网页反色';
     for (const radio of radios) radio.checked = radio.value === state.listMode;
     if (updateText) list.value = entries.join('\n');
     if (site && host) {
@@ -39,8 +35,6 @@ export async function bindDarkControls(host = null) {
       site.querySelector('b').textContent = added ? '−' : '+';
       site.setAttribute('aria-pressed', String(added));
       site.setAttribute('aria-label', `${action}：${host}`);
-      const inherited = entries.find(rule => rule !== host && matchesDomain(host, rule));
-      site.title = inherited ? `${host} · ${action}（已匹配 ${inherited}）` : `${host} · ${action}`;
     }
   }
   render(true);
@@ -82,7 +76,13 @@ export async function bindDarkControls(host = null) {
     }
     save({ [listKey(state.listMode)]: [...new Set(entries)] });
   });
-  site?.addEventListener('click', async () => {
+  if (!site) return;
+  // The tab may still be reloading. Only the site button needs its reply.
+  host = await currentSite;
+  site.querySelector('span').textContent = host || '当前页不可添加';
+  site.disabled = !host;
+  render(false);
+  site.addEventListener('click', async () => {
     const key = listKey(state.listMode);
     const otherKey = key === 'includedSites' ? 'excludedSites' : 'includedSites';
     try {
