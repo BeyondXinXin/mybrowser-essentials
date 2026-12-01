@@ -1,42 +1,64 @@
 import { siteFixes } from './site-fixes.js';
 import './setup-reload.js';
 import './adblock.js';
+import { errorText, record, toolbarState } from './toolbar-diagnostics.js';
 
 const { tabs, tabGroups, runtime } = chrome;
 const scheduled = new Map();
 
-// Edge can decline a native popup while another toolbar surface is closing.
-// Handle the click here so it can still reach the panel in that case.
-const opening = new Set();
+const worker = crypto.randomUUID().slice(0, 8);
+let clickNumber = 0;
+record('worker.start', { worker });
+const opening = new Map();
 chrome.action.onClicked.addListener(async tab => {
   const tabId = tab.id;
-  if (tabId == null || opening.has(tabId)) return;
-  opening.add(tabId);
-  async function sourceStillActive() {
-    const [active] = await tabs.query({ active: true, lastFocusedWindow: true });
-    return active?.id === tabId;
+  const click = worker + '-' + ++clickNumber;
+  const mark = (event, details) => record(event, { click, ...details });
+  mark('click', { tab: tabId, window: tab.windowId, active: tab.active, status: tab.status });
+  if (tabId == null || opening.has(tabId)) {
+    mark('click.skipped', { reason: tabId == null ? 'missing tab' : 'already opening', pending: opening.get(tabId) });
+    return;
   }
+  opening.set(tabId, click);
+  const snapshot = phase => toolbarState(tabId, tab.windowId).then(
+    state => mark('state', { phase, ...state }), error => mark('state.error', { phase, error: errorText(error) }));
+  snapshot('click');
+  const slow = setTimeout(() => snapshot('pending-1500ms'), 1500);
   try {
-    for (let attempt = 0; attempt < 2; attempt++) {
-      if (attempt) {
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      if (attempt > 1) {
         await new Promise(resolve => setTimeout(resolve, 200));
-        if (!await sourceStillActive()) return;
+        const [active] = await tabs.query({ active: true, lastFocusedWindow: true });
+        if (active?.id !== tabId) {
+          mark('retry.cancelled', { activeTab: active?.id, activeWindow: active?.windowId });
+          return;
+        }
       }
+      let operation = 'setPopup';
       try {
-        await chrome.action.setPopup({ tabId, popup: 'popup.html' });
+        mark('setPopup.begin', { attempt });
+        await chrome.action.setPopup({ tabId, popup: 'popup.html?click=' + click + '&attempt=' + attempt });
+        operation = 'openPopup';
+        mark('openPopup.begin', { attempt });
         await chrome.action.openPopup({ windowId: tab.windowId });
+        mark('openPopup.resolved', { attempt });
+        snapshot('resolved');
         return;
-      } catch {
-        // Edge may still be dismissing its previous toolbar surface.
+      } catch (error) {
+        mark(operation + '.rejected', { attempt, error: errorText(error) });
+        snapshot('rejected-' + attempt);
       }
     }
-    if (await sourceStillActive()) {
-      await tabs.create({ windowId: tab.windowId, url: runtime.getURL('popup.html?sourceTab=' + tabId) });
-    }
+    mark('attempts.exhausted');
   } catch (error) {
-    console.debug('Could not open extension panel:', error);
+    mark('click.error', { error: errorText(error) });
   } finally {
-    await chrome.action.setPopup({ tabId, popup: '' }).catch(() => {});
+    mark('reset.begin');
+    try {
+      await chrome.action.setPopup({ tabId, popup: '' });
+      mark('reset.done');
+    } catch (error) { mark('reset.error', { error: errorText(error) }); }
+    clearTimeout(slow);
     opening.delete(tabId);
   }
 });
@@ -46,7 +68,19 @@ if (Number(navigator.userAgent.match(/Chrom(?:e|ium)\/(\d+)/)?.[1]) < 127) {
 }
 
 runtime.onConnect.addListener(port => {
-  if (port.name !== 'open-settings' || port.sender?.url?.split('?')[0] !== runtime.getURL('popup.html')) return;
+  if (port.sender?.url?.split('?')[0] !== runtime.getURL('popup.html')) return;
+  if (port.name === 'toolbar-lifetime') {
+    const params = new URL(port.sender.url).searchParams;
+    const context = { worker, click: params.get('click'), attempt: params.get('attempt'), document: port.sender.documentId };
+    record('panel.connected', context);
+    port.onMessage.addListener(message => record('panel.' + message.event, { ...context, ...message.details }));
+    port.onDisconnect.addListener(() => {
+      const error = runtime.lastError;
+      record('panel.disconnected', { ...context, error: error && errorText(error) });
+    });
+    return;
+  }
+  if (port.name !== 'open-settings') return;
   port.onDisconnect.addListener(() => {
     runtime.openOptionsPage().catch(() => tabs.create({ url: runtime.getURL('settings.html') }));
   });
