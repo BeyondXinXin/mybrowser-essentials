@@ -15,7 +15,6 @@ const manifest = JSON.parse(await readFile('extension/manifest.json', 'utf8'));
 const version = manifest.version;
 if (!/^(0|[1-9]\d{0,4})(\.(0|[1-9]\d{0,4})){2}$/.test(version)) throw new Error('无效的版本号。');
 const zip = product + '-' + version + '.zip';
-const exe = product + '-Setup.exe';
 const latest = product + '-latest.json';
 const digest = data => createHash('sha256').update(data).digest('hex');
 const archive = await readFile(join('dist', zip));
@@ -27,15 +26,15 @@ const sha256 = digest(archive);
 const signature = sign('sha256', Buffer.from(product + '\n' + version + '\n' + sha256 + '\n'), key).toString('base64');
 const metadata = Buffer.from(JSON.stringify({ version, sha256, signature }) + '\n');
 await writeFile(join('dist', latest), metadata);
-const hashes = { [zip]: sha256, [exe]: digest(await readFile(join('dist', exe))), [latest]: digest(metadata) };
+const hashes = { [zip]: sha256, [latest]: digest(metadata) };
 
 // The public /downloads/ handler serves regular files directly under this directory.
-// Publish immutable ZIPs first; switch the signed pointer only after both files exist.
+// Publish the immutable ZIP before switching the signed pointer.
 const install = `set -eu
 cd /opt/codexport/downloads
 stage=$(mktemp -d .mybrowser-upload.XXXXXXXX)
-trap 'rm -f -- "$stage/${zip}" "$stage/${exe}" "$stage/${latest}"; rmdir -- "$stage"' EXIT
-tar -xf - -C "$stage" -- ${zip} ${exe} ${latest}
+trap 'rm -f -- "$stage/${zip}" "$stage/${latest}"; rmdir -- "$stage"' EXIT
+tar -xf - -C "$stage" -- ${zip} ${latest}
 (cd "$stage" && echo '${Object.entries(hashes).map(([name, hash]) => hash + '  ' + name).join('\n')}' | sha256sum -c -)
 exec 9<.
 flock -w 60 9
@@ -49,14 +48,13 @@ else
   chmod 644 "$stage/${zip}"
   mv -T -- "$stage/${zip}" ${zip}
 fi
-chmod 644 "$stage/${exe}" "$stage/${latest}"
-mv -fT -- "$stage/${exe}" ${exe}
+chmod 644 "$stage/${latest}"
 mv -fT -- "$stage/${latest}" ${latest}`;
 
 const temp = await mkdtemp(join(tmpdir(), 'mybrowser-publish-'));
 try {
   const tar = join(temp, 'release.tar');
-  execFileSync('tar.exe', ['-cf', tar, '-C', 'dist', zip, exe, latest]);
+  execFileSync('tar.exe', ['-cf', tar, '-C', 'dist', zip, latest]);
   const fd = openSync(tar, 'r');
   try {
     execFileSync('ssh', ['-F', join(homedir(), '.ssh', 'codexport-deploy.conf'), '-T',
@@ -70,4 +68,4 @@ for (const [file, hash] of Object.entries(hashes)) {
   const r = await fetch(base + file, { redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(60000) });
   if (!r.ok || digest(Buffer.from(await r.arrayBuffer())) !== hash) throw new Error('线上校验失败：' + file);
 }
-console.log('已发布并校验 ' + version + '：' + base + exe);
+console.log('已发布并校验 ' + version + '：' + base + zip);

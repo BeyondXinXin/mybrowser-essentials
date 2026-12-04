@@ -1,9 +1,7 @@
 /dist/
 /node_modules/
 *.crx
-*.exe
 *.zip
-*.test
 *.log
 
 .env

@@ -47,12 +47,7 @@ async function buildExtension(output, version) {
       if ((await lstat(join(outdir, file))).isFile()) entries[file.replaceAll('\\', '/')] = await readFile(join(outdir, file));
     }
     await writeFile(join(staging, 'release.zip'), zipSync(entries, { mtime: new Date(1980, 0, 1) }));
-    const exe = 'MyBrowser-Essentials-Setup.exe';
-    await promisify(execFile)('go', ['build', '-trimpath', '-buildvcs=false', '-ldflags',
-      `-s -w -X main.publicKey=${manifest.key} -X main.setupVersion=${version}`, '-o', join(staging, exe), '.'],
-      { cwd: 'updater', env: { ...process.env, GOOS: 'windows', GOARCH: 'amd64', CGO_ENABLED: '0' }, windowsHide: true });
     await rename(join(staging, 'release.zip'), destination + '-' + version + '.zip');
-    await rename(join(staging, exe), join(output, exe));
 
     const existing = await lstat(destination).catch(error => {
       if (error.code !== 'ENOENT') throw error;

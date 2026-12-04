@@ -1,6 +1,5 @@
 import { siteFixes } from './site-fixes.js';
 import { defaults } from './preferences.js';
-import './setup-reload.js';
 import './adblock.js';
 
 const { tabs, tabGroups, runtime } = chrome;
